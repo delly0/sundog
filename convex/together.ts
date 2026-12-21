@@ -38,7 +38,9 @@ export const state = query({
     if (!pair) return null
     const pings = await ctx.db.query('pings').withIndex('by_pair_time', (q) => q.eq('pairId', pair._id)).order('desc').take(5)
     const ratings = await ctx.db.query('ratings').withIndex('by_pair_time', (q) => q.eq('pairId', pair._id)).order('desc').take(6)
+    const cards = await ctx.db.query('postcards').withIndex('by_pair_time', (q) => q.eq('pairId', pair._id)).order('desc').take(3)
     return {
+      postcards: await Promise.all(cards.map(async (c) => ({ id: c._id, at: c.at, mine: c.from === me, url: await ctx.storage.getUrl(c.storageId) }))),
       code: pair.code,
       paired: pair.members.length === 2,
       pings: pings.map((p) => ({ id: p._id, at: p.at, mine: p.from === me })),
@@ -59,6 +61,24 @@ export const rate = mutation({
   args: { me: v.string(), value: v.number() },
   handler: async (ctx, { me, value }) => {
     const pair = await mine(ctx, me)
-    if (pair && [1, 2, 3, 4, 5].includes(value)) await ctx.db.insert('ratings', { pairId: pair._id, member: me, kind: 'sunset', value, at: Date.now() })
+    if (!pair || ![1, 2, 3, 4, 5].includes(value)) return
+    // Tapping again the same evening changes your rating.
+    const recent = await ctx.db.query('ratings').withIndex('by_pair_time', (q) => q.eq('pairId', pair._id).gt('at', Date.now() - 2 * 3600_000)).collect()
+    const old = recent.find((r) => r.member === me)
+    if (old) await ctx.db.patch(old._id, { value })
+    else await ctx.db.insert('ratings', { pairId: pair._id, member: me, kind: 'sunset', value, at: Date.now() })
+  },
+})
+
+export const uploadUrl = mutation({
+  args: { me: v.string() },
+  handler: async (ctx, { me }) => ((await mine(ctx, me))?.members.length === 2 ? ctx.storage.generateUploadUrl() : null),
+})
+
+export const postcard = mutation({
+  args: { me: v.string(), storageId: v.id('_storage') },
+  handler: async (ctx, { me, storageId }) => {
+    const pair = await mine(ctx, me)
+    if (pair?.members.length === 2) await ctx.db.insert('postcards', { pairId: pair._id, from: me, storageId, at: Date.now() })
   },
 })
