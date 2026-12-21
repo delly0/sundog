@@ -1,20 +1,19 @@
 @font-face { font-family: Nunito; font-weight: 200 1000; font-display: swap; src: url(/fonts/nunito-var.woff2) format('woff2'); }
-@font-face { font-family: 'Pixelify Sans'; font-weight: 400 700; font-display: swap; src: url(/fonts/pixelify-sans-var.woff2) format('woff2'); }
-/* Pixelify's 2 reads as an 8, so take that one digit from Nunito. */
-@font-face { font-family: 'Pixelify Sans'; font-weight: 400 700; font-display: swap; src: url(/fonts/nunito-var.woff2) format('woff2'); unicode-range: U+0032; }
+@font-face { font-family: Silkscreen; font-weight: 400; font-display: swap; src: url(/fonts/silkscreen-regular.woff2) format('woff2'); }
+@font-face { font-family: Silkscreen; font-weight: 700; font-display: swap; src: url(/fonts/silkscreen-bold.woff2) format('woff2'); }
 
 :root { --cream: #FFF6E9; --peach: #F6E3D0; --plum: #3B2F5B; --plum-soft: #6B5B8A; --butter: #FFE29A; --rose: #E8828C; color-scheme: light; }
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; }
 body { margin: 0; background: var(--cream); color: var(--plum); font: 15px/1.5 Nunito, system-ui, sans-serif; }
-h1, h2, h3, .num { font-family: 'Pixelify Sans', monospace; margin: 0; }
+h1, h2, h3, .num { font-family: Silkscreen, monospace; margin: 0; }
 .app { display: flex; flex-direction: column; height: 100%; max-width: 480px; margin: 0 auto; }
 .screen { flex: 1; overflow-y: auto; padding-top: env(safe-area-inset-top, 0px); padding-bottom: 14px; }
 
 /* header */
 .hd { padding: 16px 20px 8px; }
 .hd > div { display: flex; align-items: center; gap: 10px; }
-.hd h3 { font-size: 22px; font-weight: 700; }
+.hd h3 { font-size: 19px; font-weight: 700; }
 .hd p { margin: 4px 0 0; color: var(--plum-soft); font: 600 13px Nunito; }
 .m20 { margin: 0 20px; }
 .px { display: block; width: 100%; height: auto; border-radius: 24px; }
@@ -23,7 +22,7 @@ h1, h2, h3, .num { font-family: 'Pixelify Sans', monospace; margin: 0; }
 .c { margin: 0 20px 10px; padding: 14px 16px; border-radius: 20px; background: #fff; }
 .c.y { background: var(--butter); }
 .c.soft { background: var(--peach); padding: 8px 14px; display: flex; gap: 8px; align-items: center; }
-.t { font: 700 15px 'Pixelify Sans', monospace; }
+.t { font: 700 13px Silkscreen, monospace; }
 .s { margin: 3px 0 0; color: var(--plum-soft); font: 600 13px/1.35 Nunito; }
 .y .s, .soft .s { color: var(--plum); }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
@@ -31,7 +30,7 @@ h1, h2, h3, .num { font-family: 'Pixelify Sans', monospace; margin: 0; }
 .chip.d { background: var(--plum); color: var(--cream); }
 .chips { margin: 0 20px 10px; display: flex; flex-wrap: wrap; gap: 6px; }
 .stat { display: flex; justify-content: space-between; text-align: center; font: 700 13px Nunito; }
-.stat b { display: block; font: 700 20px 'Pixelify Sans', monospace; }
+.stat b { display: block; font: 700 17px Silkscreen, monospace; }
 
 /* buttons */
 .pill { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; font: 700 14px Nunito; background: var(--peach); color: var(--plum); cursor: pointer; }
@@ -41,7 +40,7 @@ h1, h2, h3, .num { font-family: 'Pixelify Sans', monospace; margin: 0; }
 .big.y { background: var(--butter); color: var(--plum); }
 .places { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; }
 .step { display: flex; gap: 12px; align-items: center; margin: 10px 0; }
-.step i { flex: none; width: 34px; height: 34px; border-radius: 17px; background: var(--butter); font: 700 17px/34px 'Pixelify Sans', monospace; text-align: center; font-style: normal; }
+.step i { flex: none; width: 34px; height: 34px; border-radius: 17px; background: var(--butter); font: 700 15px/34px Silkscreen, monospace; text-align: center; font-style: normal; }
 
 /* bottom tabs */
 nav { height: calc(76px + env(safe-area-inset-bottom, 0px)); padding: 10px 6px env(safe-area-inset-bottom, 0px); display: flex; background: var(--cream); border-top: 2px solid var(--peach); }

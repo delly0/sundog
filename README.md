@@ -24,7 +24,7 @@ npx convex run sky:seedPlaces
 ## Layout
 
 - `src/` site (React, Vite). Tabs: Sky, Night, Rain, Together, Log. Sky and Night are wired up.
-- `public/` brand kit icons, manifest, self-hosted fonts (Nunito, Pixelify Sans).
+- `public/` brand kit icons, manifest, self-hosted fonts (Nunito, Silkscreen).
 - `brand/` icon generator and head snippet from the brand kit.
 - `convex/` schema, crons, HTTP.
 

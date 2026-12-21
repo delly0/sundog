@@ -87,7 +87,7 @@ export default function StarMap({ place, when, names }: { place: Place; when: Da
         const p = project(ra, dec)
         if (p.up) label(n, p.x, n === 'Hadar' ? p.y + 28 : p.y, '#FFE29A')
       }
-      ctx.font = '700 22px "Pixelify Sans", monospace'
+      ctx.font = '700 22px Silkscreen, monospace'
       ctx.fillStyle = '#3B2F5B'
       ctx.textAlign = 'center'
       ;[['N', C, 20], ['S', C, SIZE - 6], ['E', 12, C + 7], ['W', SIZE - 12, C + 7]].forEach(([t, x, y]) => ctx.fillText(String(t), Number(x), Number(y)))

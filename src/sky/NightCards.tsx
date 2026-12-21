@@ -134,7 +134,7 @@ export function StarsCard({ place, when, cloud, moon }: { place: Place; when: Da
       </svg>
       <div style={{ padding: '10px 16px 14px' }}>
         <div className="row">
-          <div className="t" style={{ fontSize: 19 }}>Stars {score}/10</div>
+          <div className="t" style={{ fontSize: 16 }}>Stars {score}/10</div>
           <svg width="140" height="22" viewBox="0 0 70 11" aria-hidden="true" shapeRendering="crispEdges">
             {[0, 1, 2, 3, 4].map((i) => (
               // each star is worth 2 points, so an odd score half-fills one

@@ -20,7 +20,7 @@ export default function FirstRun({ onStart }: { onStart: () => void }) {
     <>
       <div style={{ padding: '32px 28px 0', textAlign: 'center' }}>
         <Logo size={72} />
-        <h1 style={{ margin: '14px 0 4px', font: "700 30px 'Pixelify Sans', monospace" }}>Sundog</h1>
+        <h1 style={{ margin: '14px 0 4px', font: "700 25px Silkscreen, monospace" }}>Sundog</h1>
       </div>
       <div className="m20" style={{ margin: '14px 20px' }}><PixelSky sky={NIGHT} /></div>
       <div className="c">
