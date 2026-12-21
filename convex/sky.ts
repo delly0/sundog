@@ -79,3 +79,38 @@ export const latestBySlug = query({
     return ctx.db.query('skyStates').withIndex('by_place_time', (q) => q.eq('placeId', place._id)).order('desc').first()
   },
 })
+
+export const recordSatellite = internalMutation({
+  args: {
+    source: v.string(),
+    at: v.number(),
+    places: v.array(
+      v.object({
+        slug: v.string(),
+        cloudShare: v.number(),
+        types: v.array(v.object({ type: v.string(), share: v.number() })),
+        layers: v.object({ high: v.number(), mid: v.number(), low: v.number() }),
+        pixels: v.number(),
+        locateErrorKm: v.optional(v.number()),
+      }),
+    ),
+  },
+  handler: async (ctx, { source, at, places }) => {
+    for (const p of places) {
+      const place = await ctx.db.query('places').withIndex('by_slug', (q) => q.eq('slug', p.slug)).unique()
+      if (!place) continue
+      const same = await ctx.db.query('satelliteStates').withIndex('by_place_time', (q) => q.eq('placeId', place._id).eq('at', at)).first()
+      if (same) continue // the worker can run twice for one slot
+      await ctx.db.insert('satelliteStates', { placeId: place._id, at, source, cloudShare: p.cloudShare, types: p.types, layers: p.layers, pixels: p.pixels })
+    }
+  },
+})
+
+export const latestSatelliteBySlug = query({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }) => {
+    const place = await ctx.db.query('places').withIndex('by_slug', (q) => q.eq('slug', slug)).unique()
+    if (!place) return null
+    return ctx.db.query('satelliteStates').withIndex('by_place_time', (q) => q.eq('placeId', place._id)).order('desc').first()
+  },
+})

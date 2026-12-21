@@ -91,22 +91,24 @@ def locate(h: h5py.File, lat: float, lon: float) -> tuple[int, int, float]:
 
 
 def family(code: int, height: float, cod: float) -> str | None:
-    """Map a NOAA pixel type, cloud-top height and optical depth to one of the six Sundog cloud types."""
+    """Sort a pixel into one of the six Sundog cloud types from cloud-top height and optical depth.
+
+    Follows the ISCCP idea in the plan: height band (high, middle, low) by thickness (thin, medium, thick). The NOAA pixel
+    type is used only to drop clear sky; the satellite's own phase labels do not line up with cloud genera.
+    Optical depth is daytime only, so at night thickness is unknown and the safer, thinner name is used.
+    """
     if code in (0, 1):
         return None
-    if code == 7:
+    thick = None if math.isnan(cod) else cod
+    if height >= HIGH:
+        if thick is not None and thick >= 15 and height >= 10000:
+            return "cumulonimbus"  # deep, thick, very high top
         return "cirro"
-    if code == 8:
-        return "cirro" if height >= HIGH else "alto"
-    if code == 6:  # opaque ice
-        if height >= 10000 and (math.isnan(cod) or cod >= 10):
-            return "cumulonimbus"
-        if height >= HIGH:
-            return "cirro" if (not math.isnan(cod) and cod < 3) else "alto"
-        return "nimbo" if (not math.isnan(cod) and cod >= 12) else "alto"
-    if code in (4, 5):  # supercooled or mixed phase: middle cloud
-        return "alto" if height >= MID else "cumulo"
-    return "water-low"  # fog or water: cumulo or strato, decided over the whole box
+    if height >= MID:
+        return "nimbo" if (thick is not None and thick >= 15) else "alto"
+    if thick is not None and thick >= 15:
+        return "nimbo"
+    return "water-low"  # cumulo or strato, decided over the whole box
 
 
 def layer(height: float) -> str:

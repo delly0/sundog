@@ -25,6 +25,17 @@ export default defineSchema({
     sunset: v.optional(v.string()),
   }).index('by_place_time', ['placeId', 'at']),
 
+  // What the satellite sees over a place (worker, every 10 minutes). Types are seen from above.
+  satelliteStates: defineTable({
+    placeId: v.id('places'),
+    at: v.number(), // satellite slot time, ms since epoch
+    source: v.string(),
+    cloudShare: v.number(),
+    types: v.array(v.object({ type: v.string(), share: v.number() })),
+    layers: v.object({ high: v.number(), mid: v.number(), low: v.number() }),
+    pixels: v.number(),
+  }).index('by_place_time', ['placeId', 'at']),
+
   radarFrames: defineTable({
     at: v.number(),
     path: v.string(),
