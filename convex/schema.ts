@@ -3,6 +3,7 @@ import { v } from 'convex/values'
 
 // Tables from plan v3, "Architecture". Only saved places are stored; phone location never reaches the server.
 export default defineSchema({
+  radar: defineTable({ state: v.any() }), // one row: past-hour tiles, estimates and the backtest
   places: defineTable({
     slug: v.string(), // 'gympie' | 'cashmere'
     name: v.string(),

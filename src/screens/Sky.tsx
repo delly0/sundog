@@ -7,8 +7,8 @@ import { PLACES, type Place } from '../places'
 import PixelSky, { skyText, type SkyInput } from '../sky/PixelSky'
 import { moonInfo, moonSetTime, sunPosition } from '../sky/sun'
 import { starClarity } from '../sky/stars'
-import { fetchSunsetQuality, type SunsetQuality } from '../sky/sunset'
-import { Hd, Logo, RowCard } from '../ui'
+import SunsetCard from '../sky/SunsetCard'
+import { Hd, Logo, RowCard, load, save } from '../ui'
 
 const HAS_CONVEX = Boolean(import.meta.env.VITE_CONVEX_URL)
 
@@ -52,22 +52,6 @@ function useSkyInput(place: Place, f: Forecast, now: Date) {
   }, [place, f, now])
 }
 
-function useSunset(place: Place, enabled: boolean) {
-  const [q, setQ] = useState<SunsetQuality | null>(null)
-  useEffect(() => {
-    if (!enabled) return
-    const ac = new AbortController()
-    const run = () => fetchSunsetQuality(place.lat, place.lon, new Date(), ac.signal).then(setQ).catch(() => {})
-    run()
-    const id = setInterval(run, 30 * 60_000)
-    return () => {
-      ac.abort()
-      clearInterval(id)
-    }
-  }, [place, enabled])
-  return q
-}
-
 function SkyView({ place, f: forecast, sat, compact }: { place: Place; f: Forecast; sat?: Sat | null; compact?: boolean }) {
   const now = useNow()
   // When the satellite is fresh, use what it saw overhead in place of the forecast's cloud layers.
@@ -75,7 +59,6 @@ function SkyView({ place, f: forecast, sat, compact }: { place: Place; f: Foreca
   const f: Forecast = seen ? { ...forecast, cloudHigh: Math.round(seen.layers.high), cloudMid: Math.round(seen.layers.mid), cloudLow: Math.round(seen.layers.low) } : forecast
   const { sky: base, moon, sun } = useSkyInput(place, f, now)
   const sky: SkyInput = seen ? { ...base, types: seen.types.filter((t) => t.share >= 3) } : base
-  const sunsetQ = useSunset(place, !compact)
   const set = moonSetTime(place.lat, place.lon, now)
   const stars = starClarity(f.cloudHigh, f.cloudMid, f.cloudLow, moon.lit, moon.alt)
   const lookAt = f.sunset ? minus(f.sunset, 35, now) : null
@@ -122,13 +105,7 @@ function SkyView({ place, f: forecast, sat, compact }: { place: Place; f: Foreca
               sub={stars >= 7 ? 'Mostly clear. A good night to look up.' : stars >= 4 ? 'Hazy or patchy cloud. An estimate from the forecast.' : 'Mostly cloud. An estimate from the forecast.'}
               chip={set ? `Moon sets ${clock(set)}` : 'Moon down'}
             />
-            {sunsetQ && (
-              <RowCard
-                title={`Sunset quality · ${sunsetQ.label}${sunsetQ.isTomorrow ? ' tomorrow' : ''}`}
-                sub={`${sunsetQ.note}. ${sunsetQ.score}/100: cloud ${sunsetQ.parts.canvas}, clear gap ${sunsetQ.parts.gap}, low cloud ${sunsetQ.parts.lowFar}${sunsetQ.parts.haze === null ? '' : `, haze ${sunsetQ.parts.haze}`}. A rough guide.`}
-                chip={`Golden hour ${clock(sunsetQ.goldenHour)}`}
-              />
-            )}
+            <SunsetCard place={place} />
             <div className="c soft">
               <Logo size={20} />
               <p className="s" style={{ margin: 0, fontSize: 12 }}>
@@ -189,7 +166,7 @@ function PlaceSky({ place, compact }: { place: Place; compact?: boolean }) {
 }
 
 export default function Sky() {
-  const [which, setWhich] = useState<'gympie' | 'cashmere' | 'both'>('gympie')
+  const [which, setWhich] = useState<'gympie' | 'cashmere' | 'both'>(() => load('sundog.place', 'cashmere'))
   const now = useNow()
   const place = PLACES.find((p) => p.id === which) ?? PLACES[0]
   const when = now.toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Brisbane' }).replace(',', '')
@@ -198,7 +175,7 @@ export default function Sky() {
       <Hd title="Sundog" sub={`${which === 'both' ? 'Gympie and Cashmere' : place.name} · ${when}`} />
       <div className="m20 places" role="group" aria-label="Place">
         {[...PLACES.map((p) => [p.id, p.name] as const), ['both', 'Both'] as const].map(([id, name]) => (
-          <button key={id} className={`pill ${which === id ? 'on' : ''}`} aria-pressed={which === id} onClick={() => setWhich(id as typeof which)}>{name}</button>
+          <button key={id} className={`pill ${which === id ? 'on' : ''}`} aria-pressed={which === id} onClick={() => { setWhich(id as typeof which); if (id !== 'both') save('sundog.place', id) }}>{name}</button>
         ))}
         <span className="chip" style={{ marginLeft: 'auto' }}>Forecast only</span>
       </div>
