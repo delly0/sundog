@@ -67,24 +67,27 @@ def haversine_m(lat1, lon1, lat2, lon2):
 
 
 def locate(h: h5py.File, lat: float, lon: float) -> tuple[int, int, float]:
-    """Row and column of the pixel nearest a place. Tries the sign and unit conventions and keeps whichever lands on the place."""
-    x, y = h["x"][:].astype(float), h["y"][:].astype(float)
+    """Row and column of the pixel nearest a place.
+
+    The files' own x and y arrays are empty, so use JMA's published formula for the 2 km full-disk grid
+    (COFF = LOFF = 2750.5, CFAC = LFAC = 20466275), then check against the file's Latitude and Longitude
+    arrays and nudge to the nearest pixel.
+    """
     sx, sy = scan_angles(lat, lon)
-    best = (0, 0, 1e12)
-    print(f"x {x[0]:.6g}..{x[-1]:.6g}  y {y[0]:.6g}..{y[-1]:.6g}  scan angles for place: {sx:.6g}, {sy:.6g}", file=sys.stderr)
-    for scale in (1.0, 35785863.0):
-        for fx in (1, -1):
-            for fy in (1, -1):
-                c = int(np.argmin(np.abs(x - fx * sx * scale)))
-                r = int(np.argmin(np.abs(y - fy * sy * scale)))
-                la, lo = float(h["Latitude"][r, c]), float(h["Longitude"][r, c])
-                print(f"  try scale={scale:g} fx={fx} fy={fy}: row {r} col {c} -> lat {la} lon {lo}", file=sys.stderr)
-                if not (-90 <= la <= 90 and -180 <= lo <= 180):
-                    continue
-                d = float(haversine_m(lat, lon, la, lo))
-                if d < best[2]:
-                    best = (r, c, d)
-    return best
+    k = 20466275 / 65536  # pixels per degree of scan angle
+    col = int(round(2750.5 + math.degrees(sx) * k - 1))
+    row = int(round(2750.5 + math.degrees(sy) * k - 1))
+    n = 8
+    r1, r2, c1, c2 = max(0, row - n), min(5500, row + n + 1), max(0, col - n), min(5500, col + n + 1)
+    la = h["Latitude"][r1:r2, c1:c2].astype(float)
+    lo = h["Longitude"][r1:r2, c1:c2].astype(float)
+    ok = (la > -90) & (la < 90) & (lo > -180) & (lo < 180)
+    if not ok.any():
+        return row, col, 1e12
+    d = np.where(ok, haversine_m(lat, lon, np.where(ok, la, 0), np.where(ok, lo, 0)), 1e12)
+    i, j = np.unravel_index(int(np.argmin(d)), d.shape)
+    print(f"  guess row {row} col {col}; nearest pixel row {r1 + i} col {c1 + j}, {d[i, j] / 1000:.2f} km from the place", file=sys.stderr)
+    return r1 + int(i), c1 + int(j), float(d[i, j])
 
 
 def family(code: int, height: float, cod: float) -> str | None:
