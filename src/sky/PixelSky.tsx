@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 
-export type SkyInput = { sunAlt: number; sunAz: number; high: number; mid: number; low: number; rainChance: number; sundog: boolean }
+export type Moon = { alt: number; az: number; elong: number }
+export type SkyInput = { sunAlt: number; sunAz: number; high: number; mid: number; low: number; rainChance: number; sundog: boolean; moon?: Moon }
 
 const W = 192
 const H = 108
@@ -73,9 +74,8 @@ export default function PixelSky({ sky }: { sky: SkyInput }) {
     }
 
     // Sun position: facing north, 200 degrees across the view, east on the right.
-    const wrapped = ((sky.sunAz + 540) % 360) - 180
-    const sx = W / 2 + (wrapped / 200) * W
-    const sy = HORIZON * (1 - Math.max(-0.05, sky.sunAlt) / 75)
+    const xy = (az: number, alt: number): [number, number] => [W / 2 + ((((az + 540) % 360) - 180) / 200) * W, HORIZON * (1 - Math.max(-0.05, alt) / 75)]
+    const [sx, sy] = xy(sky.sunAz, sky.sunAlt)
     const sunUp = sky.sunAlt > -2
     const butter = hex('#FFE29A')
     const dark = sky.high + sky.mid + sky.low > 150 || sky.rainChance >= 70
@@ -110,6 +110,27 @@ export default function PixelSky({ sky }: { sky: SkyInput }) {
           for (const sgn of [-1, 1]) {
             rect(sx + sgn * off - 2, sy - 2, 5, 5, mix(butter, hex("#FFFFFF"), 0.5))
             rect(sx + sgn * off - 1, sy - 1, 3, 3, butter)
+          }
+        }
+      }
+      // moon: real position and phase, lit side turned toward the Sun
+      if (sky.moon && sky.moon.alt > 0) {
+        const [mx, my0] = xy(sky.moon.az, sky.moon.alt)
+        const my = Math.max(8, my0)
+        const dx = sx - mx
+        const dy = sy - my
+        const len = Math.hypot(dx, dy) || 1
+        const e = (sky.moon.elong * Math.PI) / 180
+        const L = [Math.sin(e) * (dx / len), Math.sin(e) * (dy / len), -Math.cos(e)]
+        const lit = hex('#FFF6E9')
+        const dim = mix(pal.stops[1], hex('#3B2F5B'), 0.3)
+        for (let j = -5; j <= 5; j++) {
+          for (let i = -5; i <= 5; i++) {
+            if (Math.hypot(i, j) > 5.2) continue
+            const nx = i / 5
+            const ny = j / 5
+            const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny))
+            px(mx + i, my + j, nx * L[0] + ny * L[1] + nz * L[2] > 0 ? lit : dim)
           }
         }
       }
