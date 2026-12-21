@@ -1,0 +1,4 @@
+fsspec
+aiohttp
+h5py
+numpy
