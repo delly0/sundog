@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 export type Moon = { alt: number; az: number; elong: number }
-export type SkyInput = { sunAlt: number; sunAz: number; high: number; mid: number; low: number; rainChance: number; sundog: boolean; moon?: Moon }
+export type SkyInput = { sunAlt: number; sunAz: number; high: number; mid: number; low: number; rainChance: number; sundog: boolean; moon?: Moon; types?: { type: string; share: number }[] }
 
 const W = 192
 const H = 108
@@ -31,22 +31,45 @@ function palette(alt: number): { stops: RGB[]; ground: RGB; cloud: RGB; shade: R
 // Tiny seeded random so clouds keep their shape between frames.
 const rng = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647
 
-type Puff = { x: number; y: number; w: number; speed: number; layer: 'high' | 'mid' | 'low' }
+export type CloudKind = 'cirro' | 'alto' | 'cumulo' | 'strato' | 'nimbo' | 'cumulonimbus'
+type Puff = { x: number; y: number; w: number; speed: number; kind: CloudKind }
+
+// Without satellite types, draw clouds by layer cover: wisps high, patches in the middle, puffs low.
+// With them, draw each type the satellite saw, in proportion to its share of the sky.
 function makePuffs(s: SkyInput): Puff[] {
   const r = rng(7)
   const out: Puff[] = []
-  const add = (n: number, layer: Puff['layer'], y0: number, y1: number, w0: number, w1: number, speed: number) => {
-    for (let i = 0; i < n; i++) out.push({ x: r() * W, y: y0 + r() * (y1 - y0), w: w0 + r() * (w1 - w0), speed, layer })
+  const add = (n: number, kind: CloudKind, y0: number, y1: number, w0: number, w1: number, speed: number) => {
+    for (let i = 0; i < n; i++) out.push({ x: r() * W, y: y0 + r() * (y1 - y0), w: w0 + r() * (w1 - w0), speed, kind })
   }
-  add(Math.round(s.high / 8), 'high', 6, 30, 16, 34, 0.35) // wispy streaks
-  add(Math.round(s.mid / 10), 'mid', 20, 48, 12, 24, 0.6) // patches
-  add(Math.round(s.low / 9), 'low', 50, 74, 10, 22, 0.9) // puffs
+  if (!s.types) {
+    add(Math.round(s.high / 8), 'cirro', 6, 30, 16, 34, 0.35)
+    add(Math.round(s.mid / 10), 'alto', 20, 48, 12, 24, 0.6)
+    add(Math.round(s.low / 9), 'cumulo', 50, 74, 10, 22, 0.9)
+    return out
+  }
+  for (const t of s.types) {
+    const n = t.share / 100
+    switch (t.type) {
+      case 'cirro': add(Math.round(n * 13) + 1, 'cirro', 6, 30, 16, 34, 0.35); break
+      case 'alto': add(Math.round(n * 12) + 1, 'alto', 20, 46, 18, 30, 0.6); break
+      case 'cumulo': add(Math.round(n * 11) + 1, 'cumulo', 52, 74, 10, 22, 0.9); break
+      case 'strato': add(Math.max(2, Math.round(n * 4)), 'strato', 56, 70, 70, 110, 0.5); break
+      case 'nimbo': add(Math.max(2, Math.round(n * 4)), 'nimbo', 24, 40, 70, 120, 0.4); break
+      case 'cumulonimbus': add(Math.max(1, Math.round(n * 3)), 'cumulonimbus', 40, 50, 30, 36, 0.2); break
+    }
+  }
   return out
 }
 
+const KIND_NAME: Record<string, string> = { cirro: 'Thin high cloud', alto: 'Middle cloud', cumulo: 'Puffy low cloud', strato: 'A flat low sheet of cloud', nimbo: 'Thick rain cloud', cumulonimbus: 'Storm cloud' }
+
 export function skyText(s: SkyInput): string {
   const light = s.sunAlt < -6 ? 'night' : s.sunAlt < 12 ? 'low sun' : 'sun high'
-  const cloud = s.high >= 40 && s.mid < 30 ? 'Thin high cloud' : s.low + s.mid > 60 ? 'Mostly cloudy' : s.low + s.mid + s.high < 25 ? 'Clear sky' : 'Some cloud'
+  const top = s.types?.[0]
+  const cloud = top && top.share >= 25
+    ? KIND_NAME[top.type] ?? 'Some cloud'
+    : s.high >= 40 && s.mid < 30 ? 'Thin high cloud' : s.low + s.mid > 60 ? 'Mostly cloudy' : s.low + s.mid + s.high < 25 ? 'Clear sky' : 'Some cloud'
   return `${cloud}, ${light}, ${s.rainChance >= 60 ? 'rain likely' : 'no rain'}`
 }
 
@@ -134,16 +157,57 @@ export default function PixelSky({ sky }: { sky: SkyInput }) {
           }
         }
       }
-      // clouds drift slowly; cloudier layers are drawn later so they sit in front
+      // clouds drift slowly
       for (const p of puffs) {
-        const x = (((p.x + t * p.speed * 0.4) % (W + p.w * 2)) + (W + p.w * 2)) % (W + p.w * 2) - p.w
-        const body = dark && p.layer !== 'high' ? mix(pal.cloud, hex('#5E4D8C'), 0.55) : pal.cloud
-        const under = dark && p.layer !== 'high' ? mix(pal.shade, hex('#4B3D75'), 0.55) : pal.shade
-        const h = p.layer === 'high' ? 2 : p.layer === 'mid' ? 3 : 4
-        for (let j = 0; j < h; j++) {
-          rect(x + (j === 0 ? 2 : 0), p.y + j, p.w - (j === 0 ? 4 : 0), 1, body)
+        const span = W + p.w * 2
+        const x = ((((p.x + t * p.speed * 0.4) % span) + span) % span) - p.w
+        const thick = p.kind === 'nimbo' || p.kind === 'cumulonimbus' || (dark && p.kind !== 'cirro')
+        const body = thick ? mix(pal.cloud, hex('#5E4D8C'), 0.55) : pal.cloud
+        const under = thick ? mix(pal.shade, hex('#4B3D75'), 0.55) : pal.shade
+        const y = Math.floor(p.y)
+        const w = Math.floor(p.w)
+        switch (p.kind) {
+          case 'cirro': // thin wisps high up
+            rect(x + 2, y, w - 4, 1, body)
+            rect(x, y + 1, w, 1, body)
+            rect(x + 4, y + 2, Math.max(0, w - 10), 1, under)
+            break
+          case 'alto': // rows of small patches
+            for (let k = 0; k < 3; k++) {
+              rect(x + k * Math.floor(w / 3) + 1, y + (k % 2), Math.floor(w / 3) - 2, 2, body)
+              rect(x + k * Math.floor(w / 3) + 2, y + (k % 2) + 2, Math.max(0, Math.floor(w / 3) - 4), 1, under)
+            }
+            break
+          case 'cumulo': // flat-based puffs
+            rect(x + 3, y, w - 6, 1, body)
+            rect(x + 1, y + 1, w - 2, 1, body)
+            rect(x, y + 2, w, 2, body)
+            rect(x, y + 4, w, 1, under)
+            break
+          case 'strato': // a flat band
+            rect(x, y, w, 3, body)
+            rect(x, y + 3, w, 1, under)
+            break
+          case 'nimbo': { // a dark slab with rain under it
+            rect(x, y, w, 5, body)
+            rect(x, y + 5, w, 1, under)
+            for (let k = 0; k < Math.floor(w / 5); k++) {
+              const dx = x + 2 + k * 5
+              const dy = y + 7 + ((Math.floor(t * 20) + k * 7) % 22)
+              rect(dx, dy, 1, 3, hex('#DCEBFF'))
+            }
+            break
+          }
+          case 'cumulonimbus': { // a tall tower with an anvil
+            const cx = x + Math.floor(w / 2)
+            rect(cx - 9, y + 20, 18, 3, body)
+            rect(cx - 6, y + 10, 12, 10, body)
+            rect(cx - 4, y, 8, 10, body)
+            rect(cx - 15, y - 4, 30, 3, body) // anvil
+            rect(cx - 11, y - 1, 22, 1, under)
+            break
+          }
         }
-        rect(x + 2, p.y + h, Math.max(0, p.w - 4), 1, under)
       }
       // rain
       if (sky.rainChance >= 60) {

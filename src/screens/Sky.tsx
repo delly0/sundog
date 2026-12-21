@@ -7,12 +7,22 @@ import { PLACES, type Place } from '../places'
 import PixelSky, { skyText, type SkyInput } from '../sky/PixelSky'
 import { moonInfo, moonSetTime, sunPosition } from '../sky/sun'
 import { starClarity } from '../sky/stars'
+import { fetchSunsetQuality, type SunsetQuality } from '../sky/sunset'
 import { Hd, Logo, RowCard } from '../ui'
 
 const HAS_CONVEX = Boolean(import.meta.env.VITE_CONVEX_URL)
 
 type Row = { at: number; cloud: { low: number; mid: number; high: number }; temp: number; rainChance: number; uv: number; windKmh: number; sunset?: string }
 const latestBySlug = makeFunctionReference<'query', { slug: string }, Row | null>('sky:latestBySlug')
+
+// What the satellite saw over the place, from the worker (cloud types are seen from above).
+export type Sat = { at: number; cloudShare: number; types: { type: string; share: number }[]; layers: { high: number; mid: number; low: number } }
+const latestSatellite = makeFunctionReference<'query', { slug: string }, Sat | null>('sky:latestSatelliteBySlug')
+const FRESH_MS = 45 * 60_000
+
+const LABEL: Record<string, [string, string]> = {
+  cirro: ['Cirro', 'high'], alto: ['Alto', 'mid'], cumulo: ['Cumulo', 'low'], strato: ['Strato', 'low'], nimbo: ['Nimbo', 'rain'], cumulonimbus: ['Cumulonimbus', 'tower'],
+}
 
 function useNow(everyMs = 60_000) {
   const [now, setNow] = useState(() => new Date())
@@ -42,9 +52,30 @@ function useSkyInput(place: Place, f: Forecast, now: Date) {
   }, [place, f, now])
 }
 
-function SkyView({ place, f, compact }: { place: Place; f: Forecast; compact?: boolean }) {
+function useSunset(place: Place, enabled: boolean) {
+  const [q, setQ] = useState<SunsetQuality | null>(null)
+  useEffect(() => {
+    if (!enabled) return
+    const ac = new AbortController()
+    const run = () => fetchSunsetQuality(place.lat, place.lon, new Date(), ac.signal).then(setQ).catch(() => {})
+    run()
+    const id = setInterval(run, 30 * 60_000)
+    return () => {
+      ac.abort()
+      clearInterval(id)
+    }
+  }, [place, enabled])
+  return q
+}
+
+function SkyView({ place, f: forecast, sat, compact }: { place: Place; f: Forecast; sat?: Sat | null; compact?: boolean }) {
   const now = useNow()
-  const { sky, moon } = useSkyInput(place, f, now)
+  // When the satellite is fresh, use what it saw overhead in place of the forecast's cloud layers.
+  const seen = sat && now.getTime() - sat.at < FRESH_MS ? sat : null
+  const f: Forecast = seen ? { ...forecast, cloudHigh: Math.round(seen.layers.high), cloudMid: Math.round(seen.layers.mid), cloudLow: Math.round(seen.layers.low) } : forecast
+  const { sky: base, moon, sun } = useSkyInput(place, f, now)
+  const sky: SkyInput = seen ? { ...base, types: seen.types.filter((t) => t.share >= 3) } : base
+  const sunsetQ = useSunset(place, !compact)
   const set = moonSetTime(place.lat, place.lon, now)
   const stars = starClarity(f.cloudHigh, f.cloudMid, f.cloudLow, moon.lit, moon.alt)
   const lookAt = f.sunset ? minus(f.sunset, 35, now) : null
@@ -59,12 +90,25 @@ function SkyView({ place, f, compact }: { place: Place; f: Forecast; compact?: b
         </p>
         {!compact && (
           <>
-            <div className="chips">
-              <span className="chip">High {f.cloudHigh}%</span>
-              <span className="chip">Mid {f.cloudMid}%</span>
-              <span className="chip">Low {f.cloudLow}%</span>
-              <span className="chip d">Forecast layers</span>
-            </div>
+            {seen ? (
+              <>
+                <div className="chips">
+                  {seen.types.filter((t) => t.share >= 5).slice(0, 3).map((t) => {
+                    const [name, where] = LABEL[t.type] ?? [t.type, '']
+                    return <span className="chip" key={t.type}>{name} · {where} {Math.round(t.share)}%</span>
+                  })}
+                  <span className="chip d">Seen from above</span>
+                </div>
+                {sun.alt < -6 && <p className="s m20">Night: layers seen by satellite, shapes estimated.</p>}
+              </>
+            ) : (
+              <div className="chips">
+                <span className="chip">High {f.cloudHigh}%</span>
+                <span className="chip">Mid {f.cloudMid}%</span>
+                <span className="chip">Low {f.cloudLow}%</span>
+                <span className="chip d">Forecast layers</span>
+              </div>
+            )}
             <div className="c">
               <div className="stat">
                 <div><b>{f.temp}°</b>wind {f.windKmh}</div>
@@ -78,6 +122,13 @@ function SkyView({ place, f, compact }: { place: Place; f: Forecast; compact?: b
               sub={stars >= 7 ? 'Mostly clear. A good night to look up.' : stars >= 4 ? 'Hazy or patchy cloud. An estimate from the forecast.' : 'Mostly cloud. An estimate from the forecast.'}
               chip={set ? `Moon sets ${clock(set)}` : 'Moon down'}
             />
+            {sunsetQ && (
+              <RowCard
+                title={`Sunset quality · ${sunsetQ.label}${sunsetQ.isTomorrow ? ' tomorrow' : ''}`}
+                sub={`${sunsetQ.note}. ${sunsetQ.score}/100: cloud ${sunsetQ.parts.canvas}, clear gap ${sunsetQ.parts.gap}, low cloud ${sunsetQ.parts.lowFar}${sunsetQ.parts.haze === null ? '' : `, haze ${sunsetQ.parts.haze}`}. A rough guide.`}
+                chip={`Golden hour ${clock(sunsetQ.goldenHour)}`}
+              />
+            )}
             <div className="c soft">
               <Logo size={20} />
               <p className="s" style={{ margin: 0, fontSize: 12 }}>
@@ -113,7 +164,17 @@ function ConvexSky({ place, compact }: { place: Place; compact?: boolean }) {
     windKmh: Math.round(row.windKmh), cloudLow: row.cloud.low, cloudMid: row.cloud.mid, cloudHigh: row.cloud.high,
     sunset: row.sunset ?? '', updated: new Date(row.at).toISOString(),
   }
-  return <SkyView place={place} f={f} compact={compact} />
+  // Satellite data is optional: if the query isn't deployed yet or fails, show the forecast alone.
+  return (
+    <ErrorBoundary fallback={<SkyView place={place} f={f} compact={compact} />}>
+      <WithSatellite place={place} f={f} compact={compact} />
+    </ErrorBoundary>
+  )
+}
+
+function WithSatellite({ place, f, compact }: { place: Place; f: Forecast; compact?: boolean }) {
+  const sat = useQuery(latestSatellite, { slug: place.id })
+  return <SkyView place={place} f={f} sat={sat} compact={compact} />
 }
 
 function PlaceSky({ place, compact }: { place: Place; compact?: boolean }) {
