@@ -7,4 +7,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: python worker/probe.py
+      - run: pip install -q fsspec aiohttp h5py numpy && python worker/probe.py

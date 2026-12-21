@@ -1,41 +1,26 @@
-"""One-off: look inside the public Himawari-9 bucket so the real worker is built on facts, not guesses."""
-import datetime as dt, re, sys, urllib.parse, urllib.request, xml.etree.ElementTree as ET
+"""One-off: inspect the real Himawari L2 cloud files (variables, grid, cloud type codes) using byte-range reads."""
+import datetime as dt, urllib.parse, urllib.request, xml.etree.ElementTree as ET
+import fsspec, h5py, numpy as np
 
 BUCKET = "https://noaa-himawari9.s3.amazonaws.com/"
 NS = {"s": "http://s3.amazonaws.com/doc/2006-03-01/"}
 
-def ls(prefix="", delim="/", max_keys=1000, start_after=None):
-    q = {"list-type": "2", "prefix": prefix, "delimiter": delim, "max-keys": str(max_keys)}
-    if start_after: q["start-after"] = start_after
-    with urllib.request.urlopen(BUCKET + "?" + urllib.parse.urlencode(q), timeout=60) as r:
-        root = ET.fromstring(r.read())
-    prefixes = [p.find("s:Prefix", NS).text for p in root.findall("s:CommonPrefixes", NS)]
-    keys = [(k.find("s:Key", NS).text, int(k.find("s:Size", NS).text)) for k in root.findall("s:Contents", NS)]
-    return prefixes, keys
+def keys(prefix):
+    q = urllib.parse.urlencode({"list-type": "2", "prefix": prefix})
+    with urllib.request.urlopen(BUCKET + "?" + q, timeout=60) as r:
+        return [k.find("s:Key", NS).text for k in ET.fromstring(r.read()).findall("s:Contents", NS)]
 
-print("== top level")
-tops, keys = ls()
-print(tops, keys[:5])
-for t in tops:
-    if "L2" in t or "Cloud" in t:
-        print("== inside", t)
-        p, k = ls(t)
-        print(p[:20], k[:5])
-
-now = dt.datetime.utcnow() - dt.timedelta(hours=1)
-for prod in [t for t in tops if "L2" in t]:
-    d = f"{prod}{now:%Y/%m/%d/%H%M}/"
-    base = f"{prod}{now:%Y/%m/%d/}"
-    p, k = ls(base)
-    print("== day", base, p[:6], k[:3])
-    if p:
-        hour = [x for x in p if x.split("/")[-2].startswith(f"{now:%H}")]
-        sub = (hour or p)[0]
-        _, files = ls(sub, delim="")
-        print("== files in", sub)
-        for f, s in files[:40]: print(f, s)
-
-print("== L1b sample")
-p, k = ls(f"AHI-L1b-FLDK/{now:%Y/%m/%d/%H}00/", delim="")
-for f, s in k[:6]: print(f, s)
-print("total keys in that folder (first page):", len(k))
+now = dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=40)
+slot = now.replace(minute=now.minute // 10 * 10)
+files = keys(f"AHI-L2-FLDK-Clouds/{slot:%Y/%m/%d/%H%M}/")
+print(files)
+for key in files:
+    if "CMSK" in key: continue
+    print("\n=====", key.split("/")[-1][:12])
+    with fsspec.open(BUCKET + key, "rb") as f, h5py.File(f, "r") as h:
+        print("file attrs:", {k: str(v)[:80] for k, v in list(h.attrs.items())[:25]})
+        def show(name, obj):
+            if isinstance(obj, h5py.Dataset):
+                a = {k: (v.tolist() if hasattr(v, "tolist") else v) for k, v in obj.attrs.items() if k in ("long_name","units","flag_values","flag_meanings","scale_factor","add_offset","_FillValue","valid_range","coordinates","grid_mapping")}
+                print(name, obj.shape, obj.dtype, "chunks", obj.chunks, a)
+        h.visititems(show)
