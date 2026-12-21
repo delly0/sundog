@@ -13,7 +13,8 @@
     "astronomy-engine": "^2.1.19",
     "convex": "^1.52.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "satellite.js": "^6.0.2"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

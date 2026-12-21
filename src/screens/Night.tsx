@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Body, MoonPhase, NextLunarEclipse, Observer, SearchAltitude, SearchLocalSolarEclipse, SearchLunarEclipse, SearchMoonPhase, SearchRiseSet } from 'astronomy-engine'
 import { PLACES, type Place } from '../places'
+import { IssCard, PixelMoon, StarsCard } from '../sky/NightCards'
 import StarMap from '../sky/StarMap'
 import { moonInfo } from '../sky/sun'
 import { starClarity } from '../sky/stars'
@@ -81,12 +82,16 @@ function MoonCard({ place, when }: { place: Place; when: Date }) {
     }
     // Recalculated once per day shown, not on every scrub.
   }, [place, day])
-  const m = moonInfo(place.lat, place.lon, when)
   const days = (d: Date) => Math.max(0, Math.round((d.getTime() - when.getTime()) / DAY))
   return (
     <div className="c">
-      <div className="t">{PHASES[Math.round(MoonPhase(when) / 45) % 8]}, {Math.round(m.lit * 100)}% lit</div>
-      <p className="s">Next rise {info.rise ? clock(info.rise) : 'none today'}, next set {info.set ? clock(info.set) : 'none today'}. Full in {days(info.full)} days, new in {days(info.fresh)} days.</p>
+      <div className="row" style={{ justifyContent: 'flex-start', gap: 14 }}>
+        <PixelMoon when={when} />
+        <div>
+          <div className="t">{PHASES[Math.round(MoonPhase(when) / 45) % 8]}</div>
+          <p className="s">{info.rise ? `Rises ${clock(info.rise)}` : 'No rise today'} · {info.set ? `sets ${clock(info.set)}` : 'no set today'} · full in {days(info.full)} days</p>
+        </div>
+      </div>
       <p className="s">Next lunar eclipse seen from here: {info.lunar.kind}, {date(info.lunar.peak.date, true)}. Next solar: {info.solar.kind}, {date(info.solar.peak.time.date, true)}.</p>
     </div>
   )
@@ -128,7 +133,6 @@ export default function Night() {
         </div>
         <input type="range" aria-label="Time of night" aria-valuetext={clock(when)} min={start} max={end} step={600_000} value={at} onChange={(e) => setScrub(Number(e.target.value))} style={{ width: '100%', minHeight: 32, accentColor: 'var(--plum)' }} />
         <p className="s">{window_ ? `Gold bar, the best window: ${clock(new Date(window_[0]))} to ${clock(new Date(window_[1]))}.` : cloud ? 'No clear window in the forecast.' : cloud === null ? 'Couldn’t reach the cloud forecast. The map still works.' : 'Checking the cloud…'}</p>
-        {c && <p className="s">At this time: stars {starClarity(...c, moon.lit, moon.alt)}/10. Cloud high {c[0]}%, mid {c[1]}%, low {c[2]}%. Moon {moon.alt > 0 ? `up, ${Math.round(moon.lit * 100)}% lit` : 'down'}.</p>}
       </div>
 
       {cloud && (
@@ -151,7 +155,9 @@ export default function Night() {
         </div>
       )}
       <MoonCard place={place} when={when} />
-      <p className="s m20">Cloud from Open-Meteo.com (CC BY 4.0). Star data from d3-celestial (BSD 3-Clause, Olaf Frohn).</p>
+      <IssCard place={place} />
+      {c && <StarsCard place={place} when={when} cloud={c} moon={moon} />}
+      <p className="s m20">Cloud from Open-Meteo.com (CC BY 4.0). Star data from d3-celestial (BSD 3-Clause, Olaf Frohn). Orbit data from CelesTrak.</p>
     </>
   )
 }
