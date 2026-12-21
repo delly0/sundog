@@ -6,6 +6,7 @@ export type SkyInput = { sunAlt: number; sunAz: number; high: number; mid: numbe
 const W = 192
 const H = 108
 const HORIZON = 82 // ground starts here
+const FOV = 250 // degrees of sky across the picture, facing north, so sunrise and sunset sit inside the frame
 
 type RGB = [number, number, number]
 const hex = (h: string): RGB => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]
@@ -96,8 +97,8 @@ export default function PixelSky({ sky }: { sky: SkyInput }) {
       for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px(x + i, y + j, c)
     }
 
-    // Sun position: facing north, 200 degrees across the view, east on the right.
-    const xy = (az: number, alt: number): [number, number] => [W / 2 + ((((az + 540) % 360) - 180) / 200) * W, HORIZON * (1 - Math.max(-0.05, alt) / 75)]
+    // Sun position: facing north, 250 degrees across the view, east on the right.
+    const xy = (az: number, alt: number): [number, number] => [W / 2 + ((((az + 540) % 360) - 180) / FOV) * W, HORIZON * (1 - Math.max(-0.05, alt) / 75)]
     const [sx, sy] = xy(sky.sunAz, sky.sunAlt)
     const sunUp = sky.sunAlt > -2
     const butter = hex('#FFE29A')
@@ -129,7 +130,7 @@ export default function PixelSky({ sky }: { sky: SkyInput }) {
         rect(sx - 5, sy - 3, 11, 7, butter)
         rect(sx - 3, sy - 5, 7, 11, butter)
         if (sky.sundog) {
-          const off = (22 / 200) * W // a halo sits about 22 degrees away
+          const off = (22 / FOV) * W // a halo sits about 22 degrees away
           for (const sgn of [-1, 1]) {
             rect(sx + sgn * off - 2, sy - 2, 5, 5, mix(butter, hex("#FFFFFF"), 0.5))
             rect(sx + sgn * off - 1, sy - 1, 3, 3, butter)
