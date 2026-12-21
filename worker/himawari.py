@@ -71,13 +71,15 @@ def locate(h: h5py.File, lat: float, lon: float) -> tuple[int, int, float]:
     x, y = h["x"][:].astype(float), h["y"][:].astype(float)
     sx, sy = scan_angles(lat, lon)
     best = (0, 0, 1e12)
+    print(f"x {x[0]:.6g}..{x[-1]:.6g}  y {y[0]:.6g}..{y[-1]:.6g}  scan angles for place: {sx:.6g}, {sy:.6g}", file=sys.stderr)
     for scale in (1.0, 35785863.0):
         for fx in (1, -1):
             for fy in (1, -1):
                 c = int(np.argmin(np.abs(x - fx * sx * scale)))
                 r = int(np.argmin(np.abs(y - fy * sy * scale)))
                 la, lo = float(h["Latitude"][r, c]), float(h["Longitude"][r, c])
-                if la < -900 or lo < -900:
+                print(f"  try scale={scale:g} fx={fx} fy={fy}: row {r} col {c} -> lat {la} lon {lo}", file=sys.stderr)
+                if not (-90 <= la <= 90 and -180 <= lo <= 180):
                     continue
                 d = float(haversine_m(lat, lon, la, lo))
                 if d < best[2]:
