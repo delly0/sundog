@@ -30,3 +30,7 @@ h1, h2, h3, .num { font-family: 'Pixelify Sans', monospace; margin: 0; }
 .tabs button[aria-current='page'] { background: var(--plum); color: var(--cream); }
 :focus-visible { outline: 3px solid var(--plum); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.chip { display: inline-block; padding: 6px 12px; border-radius: 14px; background: var(--peach); color: var(--plum); font: 700 12px Nunito; }
+.chip.dark { background: var(--plum); color: var(--cream); }
+.small { font-size: 13px; }

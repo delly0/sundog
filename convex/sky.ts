@@ -70,3 +70,12 @@ export const pullForecast = internalAction({
 })
 
 export const allPlaces = internalQuery({ args: {}, handler: (ctx) => ctx.db.query('places').collect() })
+
+export const latestBySlug = query({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }) => {
+    const place = await ctx.db.query('places').withIndex('by_slug', (q) => q.eq('slug', slug)).unique()
+    if (!place) return null
+    return ctx.db.query('skyStates').withIndex('by_place_time', (q) => q.eq('placeId', place._id)).order('desc').first()
+  },
+})
