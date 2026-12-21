@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useQuery } from 'convex/react'
 import { makeFunctionReference } from 'convex/server'
 import RadarPixels, { type RadarFrame } from '../sky/RadarPixels'
-import SunsetCard from '../sky/SunsetCard'
 import { PLACES, type Place } from '../places'
 import { Hd, load, save } from '../ui'
 
@@ -143,7 +142,6 @@ function RainView() {
           </div>
         </>
       )}
-      <SunsetCard place={place} />
       <p className="s m20">Forecast from Open-Meteo.com (CC BY 4.0).</p>
     </>
   )
