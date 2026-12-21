@@ -1,0 +1,32 @@
+@font-face { font-family: Nunito; font-weight: 200 1000; font-display: swap; src: url(/fonts/nunito-var.woff2) format('woff2'); }
+@font-face { font-family: 'Pixelify Sans'; font-weight: 400 700; font-display: swap; src: url(/fonts/pixelify-sans-var.woff2) format('woff2'); }
+
+:root {
+  --cream: #FFF6E9;
+  --peach: #F6E3D0;
+  --plum: #3B2F5B;
+  --plum-soft: #6B5B8A;
+  --butter: #FFE29A;
+  --rose: #E8828C;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body { margin: 0; background: var(--cream); color: var(--plum); font: 15px/1.5 Nunito, system-ui, sans-serif; }
+h1, h2, h3, .num { font-family: 'Pixelify Sans', monospace; margin: 0; }
+.app { display: flex; flex-direction: column; height: 100%; max-width: 480px; margin: 0 auto; }
+.screen { flex: 1; overflow-y: auto; padding: calc(16px + env(safe-area-inset-top, 0px)) 20px 16px; }
+.screen p { margin: 4px 0 10px; color: var(--plum-soft); font-weight: 600; }
+.card { background: #fff; border-radius: 20px; padding: 14px 16px; margin-bottom: 10px; }
+.card.sun { background: var(--butter); }
+.card.sun p { color: var(--plum); }
+.stats { display: flex; justify-content: space-between; text-align: center; font-weight: 700; font-size: 13px; }
+.stats b { display: block; font: 700 20px 'Pixelify Sans', monospace; }
+.pills { display: flex; gap: 8px; margin: 8px 0 12px; }
+.pill { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; font: 700 14px Nunito; background: var(--peach); color: var(--plum); cursor: pointer; }
+.pill[aria-pressed='true'] { background: var(--plum); color: var(--cream); }
+.tabs { display: flex; padding: 10px 6px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--cream); border-top: 2px solid var(--peach); }
+.tabs button { flex: 1; min-height: 52px; margin: 0 2px; border: 0; border-radius: 18px; background: none; color: var(--plum); font: 700 12px Nunito; cursor: pointer; }
+.tabs button[aria-current='page'] { background: var(--plum); color: var(--cream); }
+:focus-visible { outline: 3px solid var(--plum); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
