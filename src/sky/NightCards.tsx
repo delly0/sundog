@@ -136,12 +136,18 @@ export function StarsCard({ place, when, cloud, moon }: { place: Place; when: Da
         <div className="row">
           <div className="t" style={{ fontSize: 19 }}>Stars {score}/10</div>
           <svg width="140" height="22" viewBox="0 0 70 11" aria-hidden="true" shapeRendering="crispEdges">
-            {[0, 1, 2, 3, 4].map((i) => <path key={i} d={STAR} transform={`translate(${i * 14 + 2})`} fill={i < Math.round(score / 2) ? '#FFE29A' : '#6B5B8A'} />)}
+            {[0, 1, 2, 3, 4].map((i) => (
+              // each star is worth 2 points, so an odd score half-fills one
+              <g key={i} transform={`translate(${i * 14 + 2})`}>
+                <path d={STAR} fill="#6B5B8A" />
+                <svg width={6 * Math.max(0, Math.min(2, score - i * 2))} height="10" viewBox={`0 0 ${6 * Math.max(0, Math.min(2, score - i * 2))} 10`}><path d={STAR} fill="#FFE29A" /></svg>
+              </g>
+            ))}
           </svg>
         </div>
-        <div className="row">
+        <div className="row" style={{ marginTop: 8 }}>
           <p className="s" style={{ color: '#D9CCF0' }}>Cloud {clear}% clear, moon glare {glare > 0.5 ? 'high' : glare > 0.2 ? 'medium' : 'low'}{haze == null ? '' : `, haze ${haze > 0.3 ? 'heavy' : haze > 0.15 ? 'mild' : 'low'}`}</p>
-          <button className="tg" style={{ background: '#FFE29A' }} aria-expanded={why} onClick={() => setWhy(!why)}>Why?</button>
+          <button className="tg" style={{ background: '#FFE29A', minHeight: 30, padding: '0 12px', flex: 'none' }} aria-expanded={why} onClick={() => setWhy(!why)}>Why?</button>
         </div>
         {why && <p className="s" style={{ color: '#D9CCF0' }}>Forecast cloud: high {high}%, mid {mid}%, low {low}%. Moon {moon.alt > 0 ? `up, ${Math.round(moon.lit * 100)}% lit` : 'down'}. The score uses cloud and moonlight; haze is shown but not counted yet.</p>}
       </div>

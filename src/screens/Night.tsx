@@ -19,13 +19,18 @@ type Cloud = Map<number, [number, number, number]> // hour start (ms) -> high, m
 function useCloud(place: Place) {
   const [state, setState] = useState<{ id: string; cloud: Cloud | null }>()
   useEffect(() => {
-    const ac = new AbortController()
+    let ac = new AbortController()
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}&hourly=cloud_cover_high,cloud_cover_mid,cloud_cover_low&forecast_days=8&past_days=1&timeformat=unixtime`
-    fetch(url, { signal: ac.signal })
+    const run = () => fetch(url, { signal: (ac = new AbortController()).signal })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
       .then(({ hourly: h }) => setState({ id: place.id, cloud: new Map(h.time.map((t: number, i: number) => [t * 1000, [h.cloud_cover_high[i], h.cloud_cover_mid[i], h.cloud_cover_low[i]]])) }))
-      .catch((e) => e.name !== 'AbortError' && setState({ id: place.id, cloud: null }))
-    return () => ac.abort()
+      .catch((e) => e.name !== 'AbortError' && setState((s) => (s?.id === place.id && s.cloud ? s : { id: place.id, cloud: null })))
+    run()
+    const id = setInterval(run, 15 * 60_000) // pick up new forecasts
+    return () => {
+      clearInterval(id)
+      ac.abort()
+    }
   }, [place])
   return state?.id === place.id ? state.cloud : undefined
 }
@@ -102,8 +107,15 @@ export default function Night() {
   const [offset, setOffset] = useState(0)
   const [scrub, setScrub] = useState<number | null>(null)
   const [names, setNames] = useState(false)
-  const night = useMemo(() => nightOf(place, offset), [place, offset])
-  const week = useMemo(() => Array.from({ length: 7 }, (_, i) => nightOf(place, i)), [place])
+  // Re-render each minute so the time, score and stars keep up with the clock.
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    const id = setInterval(() => setTick((t) => t + 1), 60_000)
+    return () => clearInterval(id)
+  }, [])
+  const today = Math.floor((Date.now() + 4 * HOUR) / DAY)
+  const night = useMemo(() => nightOf(place, offset), [place, offset, today])
+  const week = useMemo(() => Array.from({ length: 7 }, (_, i) => nightOf(place, i)), [place, today])
   const cloud = useCloud(place)
 
   const start = night.set.getTime()
