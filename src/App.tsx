@@ -5,14 +5,14 @@ import Install from './screens/Install'
 import Night from './screens/Night'
 import Rain from './screens/Rain'
 import Sky from './screens/Sky'
+import Together from './screens/Together'
 import { Hd, TAB_ICONS, load, save } from './ui'
 
 const TABS = ['Sky', 'Night', 'Rain', 'Together', 'Log'] as const
 type Tab = (typeof TABS)[number]
 type Stage = 'first' | 'install' | 'done'
 
-const LATER: Record<Exclude<Tab, 'Sky' | 'Night' | 'Rain'>, string> = {
-  Together: 'Pairing, Look up ping, postcards and ratings. Build step 6.',
+const LATER: Record<Exclude<Tab, 'Sky' | 'Night' | 'Rain' | 'Together'>, string> = {
   Log: 'A pixel calendar of the year in sky. Build step 8.',
 }
 
@@ -48,6 +48,10 @@ export default function App() {
         ) : tab === 'Rain' ? (
           <ErrorBoundary fallback={<Hd title="Rain" sub="Something went wrong drawing the rain. Try reloading." />}>
             <Rain />
+          </ErrorBoundary>
+        ) : tab === 'Together' ? (
+          <ErrorBoundary fallback={<Hd title="Together" sub="Something went wrong. Try reloading." />}>
+            <Together />
           </ErrorBoundary>
         ) : (
           <Hd title={tab} sub={LATER[tab]} />

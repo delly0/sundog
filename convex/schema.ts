@@ -58,6 +58,8 @@ export default defineSchema({
     at: v.number(),
   }).index('by_pair_time', ['pairId', 'at']),
 
+  pings: defineTable({ pairId: v.id('pairs'), from: v.string(), at: v.number() }).index('by_pair_time', ['pairId', 'at']),
+
   postcards: defineTable({
     pairId: v.id('pairs'),
     from: v.string(),
