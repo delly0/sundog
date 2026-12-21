@@ -1,5 +1,7 @@
 @font-face { font-family: Nunito; font-weight: 200 1000; font-display: swap; src: url(/fonts/nunito-var.woff2) format('woff2'); }
 @font-face { font-family: 'Pixelify Sans'; font-weight: 400 700; font-display: swap; src: url(/fonts/pixelify-sans-var.woff2) format('woff2'); }
+/* Pixelify's 2 reads as an 8, so take that one digit from Nunito. */
+@font-face { font-family: 'Pixelify Sans'; font-weight: 400 700; font-display: swap; src: url(/fonts/nunito-var.woff2) format('woff2'); unicode-range: U+0032; }
 
 :root { --cream: #FFF6E9; --peach: #F6E3D0; --plum: #3B2F5B; --plum-soft: #6B5B8A; --butter: #FFE29A; --rose: #E8828C; color-scheme: light; }
 * { box-sizing: border-box; }
