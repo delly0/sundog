@@ -15,8 +15,11 @@ export const seedPlaces = internalMutation({
   handler: async (ctx) => {
     const seed = [
       { slug: 'gympie', name: 'Gympie', lat: -26.19, lon: 152.67, bortle: 3 },
-      { slug: 'brisbane', name: 'Brisbane', lat: -27.47, lon: 153.03, bortle: 7 },
+      { slug: 'cashmere', name: 'Cashmere', lat: -27.29, lon: 152.9, bortle: 5 },
     ]
+    // Cashmere replaces the old Brisbane row, so the cron stops polling the city.
+    const old = await ctx.db.query('places').withIndex('by_slug', (q) => q.eq('slug', 'brisbane')).unique()
+    if (old) await ctx.db.patch(old._id, seed[1])
     for (const p of seed) {
       const hit = await ctx.db.query('places').withIndex('by_slug', (q) => q.eq('slug', p.slug)).unique()
       if (!hit) await ctx.db.insert('places', p)

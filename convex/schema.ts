@@ -4,7 +4,7 @@ import { v } from 'convex/values'
 // Tables from plan v3, "Architecture". Only saved places are stored; phone location never reaches the server.
 export default defineSchema({
   places: defineTable({
-    slug: v.string(), // 'gympie' | 'brisbane'
+    slug: v.string(), // 'gympie' | 'cashmere'
     name: v.string(),
     lat: v.number(),
     lon: v.number(),

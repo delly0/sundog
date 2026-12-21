@@ -1,6 +1,6 @@
 # Sundog
 
-A cozy pixel sky for Gympie and Brisbane. Installable web app (PWA), Convex backend. Private and ad-free (Open-Meteo and RainViewer free tiers are non-commercial).
+A cozy pixel sky for Gympie and Cashmere. Installable web app (PWA), Convex backend. Private and ad-free (Open-Meteo and RainViewer free tiers are non-commercial).
 
 Plan: *Sundog plan v3*. Mockups: https://claude.ai/artifact/451xvkSaPAnYFs4t2AcMEd
 
@@ -23,7 +23,7 @@ npx convex run sky:seedPlaces
 
 ## Layout
 
-- `src/` site (React, Vite). Tabs: Sky, Night, Rain, Together, Log. Only Sky is wired up so far.
+- `src/` site (React, Vite). Tabs: Sky, Night, Rain, Together, Log. Sky and Night are wired up.
 - `public/` brand kit icons, manifest, self-hosted fonts (Nunito, Pixelify Sans).
 - `brand/` icon generator and head snippet from the brand kit.
 - `convex/` schema, crons, HTTP.

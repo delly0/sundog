@@ -2,6 +2,7 @@ import { useState } from 'react'
 import ErrorBoundary from './ErrorBoundary'
 import FirstRun from './screens/FirstRun'
 import Install from './screens/Install'
+import Night from './screens/Night'
 import Sky from './screens/Sky'
 import { Hd, TAB_ICONS, load, save } from './ui'
 
@@ -9,8 +10,7 @@ const TABS = ['Sky', 'Night', 'Rain', 'Together', 'Log'] as const
 type Tab = (typeof TABS)[number]
 type Stage = 'first' | 'install' | 'done'
 
-const LATER: Record<Exclude<Tab, 'Sky'>, string> = {
-  Night: 'Star map, constellations, Moon and planets. Build step 4.',
+const LATER: Record<Exclude<Tab, 'Sky' | 'Night'>, string> = {
   Rain: 'Radar loop, hourly strip and sunset quality. Build step 5.',
   Together: 'Pairing, Look up ping, postcards and ratings. Build step 6.',
   Log: 'A pixel calendar of the year in sky. Build step 8.',
@@ -40,6 +40,10 @@ export default function App() {
         {tab === 'Sky' ? (
           <ErrorBoundary fallback={<Hd title="Sundog" sub="Something went wrong drawing the sky. Try reloading." />}>
             <Sky />
+          </ErrorBoundary>
+        ) : tab === 'Night' ? (
+          <ErrorBoundary fallback={<Hd title="Night sky" sub="Something went wrong drawing the night. Try reloading." />}>
+            <Night />
           </ErrorBoundary>
         ) : (
           <Hd title={tab} sub={LATER[tab]} />

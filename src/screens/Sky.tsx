@@ -189,13 +189,13 @@ function PlaceSky({ place, compact }: { place: Place; compact?: boolean }) {
 }
 
 export default function Sky() {
-  const [which, setWhich] = useState<'gympie' | 'brisbane' | 'both'>('gympie')
+  const [which, setWhich] = useState<'gympie' | 'cashmere' | 'both'>('gympie')
   const now = useNow()
   const place = PLACES.find((p) => p.id === which) ?? PLACES[0]
   const when = now.toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Brisbane' }).replace(',', '')
   return (
     <>
-      <Hd title="Sundog" sub={`${which === 'both' ? 'Gympie and Brisbane' : place.name} · ${when}`} />
+      <Hd title="Sundog" sub={`${which === 'both' ? 'Gympie and Cashmere' : place.name} · ${when}`} />
       <div className="m20 places" role="group" aria-label="Place">
         {[...PLACES.map((p) => [p.id, p.name] as const), ['both', 'Both'] as const].map(([id, name]) => (
           <button key={id} className={`pill ${which === id ? 'on' : ''}`} aria-pressed={which === id} onClick={() => setWhich(id as typeof which)}>{name}</button>

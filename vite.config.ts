@@ -11,7 +11,7 @@ export default defineConfig({
       manifest: false,
       includeAssets: ['fonts/*.woff2', 'favicon.svg', 'apple-touch-icon.png'],
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,webmanifest,json}'],
         // Open-Meteo answers are cached so the last sky opens offline.
         runtimeCaching: [
           {
