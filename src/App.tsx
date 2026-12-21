@@ -5,6 +5,7 @@ import { fetchForecast, sundogChance, type Forecast } from './forecast'
 import { PLACES, type Place } from './places'
 import PixelSky, { skyText, type SkyInput } from './sky/PixelSky'
 import { sunPosition } from './sky/sun'
+import ErrorBoundary from './ErrorBoundary'
 
 const TABS = ['Sky', 'Night', 'Rain', 'Together', 'Log'] as const
 type Tab = (typeof TABS)[number]
@@ -107,7 +108,14 @@ function Sky() {
           <button key={p.id} className="pill" aria-pressed={p === place} onClick={() => setPlace(p)}>{p.name}</button>
         ))}
       </div>
-      {HAS_CONVEX ? <ConvexSky key={place.id} place={place} /> : <DirectSky key={place.id} place={place} />}
+      {HAS_CONVEX ? (
+        // If Convex errors (say a function isn't deployed yet), fall back to the plain forecast.
+        <ErrorBoundary key={place.id} fallback={<DirectSky place={place} />}>
+          <ConvexSky place={place} />
+        </ErrorBoundary>
+      ) : (
+        <DirectSky key={place.id} place={place} />
+      )}
       <p className="small">Weather data by Open-Meteo.com (CC BY 4.0).</p>
     </>
   )
@@ -125,7 +133,11 @@ export default function App() {
   return (
     <div className="app">
       <main className="screen">
-        {tab === 'Sky' ? <Sky /> : (
+        {tab === 'Sky' ? (
+          <ErrorBoundary fallback={<><h1>Sundog</h1><p>Something went wrong drawing the sky. Try reloading.</p></>}>
+            <Sky />
+          </ErrorBoundary>
+        ) : (
           <>
             <h1>{tab}</h1>
             <p>{LATER[tab]}</p>
