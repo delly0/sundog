@@ -11,4 +11,6 @@ crons.interval('expire postcards', { hours: 1 }, internal.together.expire)
 
 crons.interval('sky watch', { minutes: 20 }, internal.log.watch)
 
+crons.interval('satellite worker', { minutes: 10 }, internal.worker.start)
+
 export default crons
