@@ -7,6 +7,7 @@ import { PLACES, type Place } from '../places'
 import PixelSky, { skyText, type SkyInput } from '../sky/PixelSky'
 import { moonInfo, moonSetTime, sunPosition } from '../sky/sun'
 import { starClarity } from '../sky/stars'
+import CloudNotes from '../sky/CloudNotes'
 import SunsetCard from '../sky/SunsetCard'
 import { Hd, Logo, RowCard, load, save } from '../ui'
 
@@ -74,6 +75,7 @@ function SkyView({ place, f: forecast, sat, compact }: { place: Place; f: Foreca
         </p>
         {!compact && (
           <>
+            <CloudNotes types={seen?.types} high={f.cloudHigh} mid={f.cloudMid} low={f.cloudLow} />
             {seen ? (
               <>
                 <div className="chips">
