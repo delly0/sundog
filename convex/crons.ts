@@ -9,4 +9,6 @@ crons.interval('radar pull', { minutes: 5 }, internal.radar.refresh)
 
 crons.interval('expire postcards', { hours: 1 }, internal.together.expire)
 
+crons.interval('sky watch', { minutes: 20 }, internal.log.watch)
+
 export default crons

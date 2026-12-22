@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { useConvex } from 'convex/react'
+import { makeFunctionReference } from 'convex/server'
 import { Body, GeoVector, MoonPhase } from 'astronomy-engine'
 import { degreesToRadians, ecfToLookAngles, eciToEcf, gstime, json2satrec, propagate } from 'satellite.js'
 import type { Place } from '../places'
@@ -77,7 +79,18 @@ function nudge(pass: Pass, place: Place) {
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
 }
 
+const issNudge = makeFunctionReference<'mutation', { me: string; at: number; body: string }, boolean>('log:issNudge')
+
 export function IssCard({ place }: { place: Place }) {
+  const convex = import.meta.env.VITE_CONVEX_URL ? useConvex() : null // fixed for the life of the app
+  const [note, setNote] = useState('')
+  const remind = async (pass: Pass) => {
+    const me = load('sundog.me', '')
+    const body = `Over ${place.name} in 5 minutes. Look ${pass.from}.`
+    const pushed = me && convex ? await convex.mutation(issNudge, { me, at: pass.start.getTime(), body }).catch(() => false) : false
+    if (pushed) setNote('We’ll send a notification 5 minutes before.')
+    else nudge(pass, place)
+  }
   const [res, setRes] = useState<{ id: string; pass: Pass | null; error?: boolean }>()
   useEffect(() => {
     let live = true
@@ -96,8 +109,9 @@ export function IssCard({ place }: { place: Place }) {
           <div className="t">{pass ? `ISS pass ${at}` : 'ISS passes'}</div>
           <p className="s">{pass ? `${Math.max(1, Math.round((pass.end.getTime() - pass.start.getTime()) / 60_000))} minutes, from the ${pass.from}, up to ${Math.round(pass.peak)}° high` : !r ? 'Looking for the next one…' : r.error ? 'Couldn’t get the orbit data. Try again later.' : 'None visible in the next 5 days.'}</p>
         </div>
-        {pass && <button className="tg" onClick={() => nudge(pass, place)}>Set a nudge</button>}
+        {pass && <button className="tg" onClick={() => remind(pass)}>Set a nudge</button>}
       </div>
+      {note && <p className="s" role="status">{note}</p>}
     </div>
   )
 }

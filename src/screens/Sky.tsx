@@ -8,6 +8,7 @@ import PixelSky, { skyText, type SkyInput } from '../sky/PixelSky'
 import { moonInfo, moonSetTime, sunPosition } from '../sky/sun'
 import { starClarity } from '../sky/stars'
 import CloudNotes from '../sky/CloudNotes'
+import CloudSoon from '../sky/CloudSoon'
 import SunsetCard from '../sky/SunsetCard'
 import { Hd, Logo, RowCard, load, save } from '../ui'
 
@@ -108,6 +109,7 @@ function SkyView({ place, f: forecast, sat, compact }: { place: Place; f: Foreca
               sub={stars >= 7 ? 'Mostly clear. A good night to look up.' : stars >= 4 ? 'Hazy or patchy cloud. An estimate from the forecast.' : 'Mostly cloud. An estimate from the forecast.'}
               chip={set ? `Moon sets ${clock(set)}` : 'Moon down'}
             />
+            <CloudSoon place={place} />
             <SunsetCard place={place} />
             <div className="c soft">
               <Logo size={20} />

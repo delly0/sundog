@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Body, MoonPhase, NextLunarEclipse, Observer, SearchAltitude, SearchLocalSolarEclipse, SearchLunarEclipse, SearchMoonPhase, SearchRiseSet } from 'astronomy-engine'
 import { PLACES, type Place } from '../places'
 import { IssCard, PixelMoon, StarsCard } from '../sky/NightCards'
+import MeteorCard from '../sky/MeteorCard'
 import StarMap from '../sky/StarMap'
 import { moonInfo } from '../sky/sun'
 import { starClarity } from '../sky/stars'
@@ -168,6 +169,7 @@ export default function Night() {
       )}
       <MoonCard place={place} when={when} />
       <IssCard place={place} />
+      <MeteorCard place={place} />
       {c && <StarsCard place={place} when={when} cloud={c} moon={moon} />}
       <p className="s m20">Cloud from Open-Meteo.com (CC BY 4.0). Star data from d3-celestial (BSD 3-Clause, Olaf Frohn). Orbit data from CelesTrak.</p>
     </>

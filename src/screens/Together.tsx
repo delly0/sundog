@@ -8,6 +8,8 @@ import PixelSky from '../sky/PixelSky'
 import { sunPosition } from '../sky/sun'
 import { fetchSunsetQuality, type SunsetQuality } from '../sky/sunset'
 
+import CloudSoon from '../sky/CloudSoon'
+
 const api = anyApi.together
 const when = (t: number) => new Date(t).toLocaleString('en-AU', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Brisbane' })
 
@@ -129,6 +131,8 @@ function TogetherView() {
           {bad && <p className="s" role="alert">That code didn’t work. Check it and try again.</p>}
         </div>
       )}
+      <div className="t m20">Cloud heading your way</div>
+      <CloudSoon />
       {s?.paired && <PushButton me={me} />}
       {s?.paired && <p className="s m20">Sending from {place.name}{located ? ', by your location' : '. Allow location to set this automatically'}.</p>}
       {sending && <p className="s m20" role="status">{sending}</p>}

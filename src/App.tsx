@@ -4,6 +4,7 @@ import FirstRun from './screens/FirstRun'
 import Install from './screens/Install'
 import Night from './screens/Night'
 import Rain from './screens/Rain'
+import Log from './screens/Log'
 import Sky from './screens/Sky'
 import Together from './screens/Together'
 import { Hd, TAB_ICONS, load, save } from './ui'
@@ -48,6 +49,10 @@ export default function App() {
         ) : tab === 'Rain' ? (
           <ErrorBoundary fallback={<Hd title="Rain" sub="Something went wrong drawing the rain. Try reloading." />}>
             <Rain />
+          </ErrorBoundary>
+        ) : tab === 'Log' ? (
+          <ErrorBoundary fallback={<Hd title="Sky log" sub="Couldn’t load the log. Try reloading." />}>
+            <Log />
           </ErrorBoundary>
         ) : tab === 'Together' ? (
           <ErrorBoundary fallback={<Hd title="Together" sub="Something went wrong. Try reloading." />}>

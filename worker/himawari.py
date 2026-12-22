@@ -195,6 +195,17 @@ def main():
         sys.exit(0)
     t, files = slot
     results = [read_box(base + files["CPHS"], base + files["CHGT"], p) for p in places]
+    # Cloud an hour ahead, using the same slide-it-along method as backtest.py (BUCKET only).
+    if base == BUCKET:
+        from backtest import frame, motion, share
+        for r, p in zip(results, places):
+            try:
+                dy, dx = motion(frame(t - dt.timedelta(minutes=30), p), now := frame(t, p))
+                wind = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
+                came = round(float(np.degrees(np.arctan2(-dx, dy))) / 45) % 8
+                r["soon"] = {"now": share(now), "later": share(now, dy * 2, dx * 2), "from": wind[came] if dx or dy else ""}
+            except Exception as e:
+                print("no nowcast", p["slug"], e)
     payload = {"slot": t.isoformat(), "source": "himawari9-noaa-l2" if base == BUCKET else "himawari8-noaa-l2", "places": [{k: v for k, v in r.items() if not k.startswith("_")} for r in results]}
     if args.dry:
         print(json.dumps({**payload, "diagnostics": {r["slug"]: r["_diagnostics"] for r in results}}, indent=1))

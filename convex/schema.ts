@@ -3,6 +3,7 @@ import { v } from 'convex/values'
 
 // Tables from plan v3, "Architecture". Only saved places are stored; phone location never reaches the server.
 export default defineSchema({
+  days: defineTable({ day: v.string(), slug: v.string(), clear: v.boolean(), rain: v.boolean(), sundog: v.boolean(), rainbow: v.boolean(), saw: v.optional(v.array(v.string())) }).index('by_day', ['day', 'slug']),
   radar: defineTable({ state: v.any() }), // one row: past-hour tiles, estimates and the backtest
   places: defineTable({
     slug: v.string(), // 'gympie' | 'cashmere'
@@ -35,6 +36,7 @@ export default defineSchema({
     types: v.array(v.object({ type: v.string(), share: v.number() })),
     layers: v.object({ high: v.number(), mid: v.number(), low: v.number() }),
     pixels: v.number(),
+    soon: v.optional(v.object({ now: v.number(), later: v.number(), from: v.string() })),
   }).index('by_place_time', ['placeId', 'at']),
 
   radarFrames: defineTable({

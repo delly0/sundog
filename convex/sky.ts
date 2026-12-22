@@ -94,6 +94,7 @@ export const recordSatellite = internalMutation({
         types: v.array(v.object({ type: v.string(), share: v.number() })),
         layers: v.object({ high: v.number(), mid: v.number(), low: v.number() }),
         pixels: v.number(),
+        soon: v.optional(v.object({ now: v.number(), later: v.number(), from: v.string() })),
         locateErrorKm: v.optional(v.number()),
       }),
     ),
@@ -104,7 +105,7 @@ export const recordSatellite = internalMutation({
       if (!place) continue
       const same = await ctx.db.query('satelliteStates').withIndex('by_place_time', (q) => q.eq('placeId', place._id).eq('at', at)).first()
       if (same) continue // the worker can run twice for one slot
-      await ctx.db.insert('satelliteStates', { placeId: place._id, at, source, cloudShare: p.cloudShare, types: p.types, layers: p.layers, pixels: p.pixels })
+      await ctx.db.insert('satelliteStates', { placeId: place._id, at, source, cloudShare: p.cloudShare, types: p.types, layers: p.layers, pixels: p.pixels, soon: p.soon })
     }
   },
 })
