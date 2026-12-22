@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery } from 'convex/react'
 import { anyApi } from 'convex/server'
 import { Card, Hd, load, save } from '../ui'
@@ -72,21 +72,24 @@ function TogetherView() {
   const rate = useMutation(api.rate)
   const [code, setCode] = useState('')
   const [bad, setBad] = useState(false)
-  const [place, setPlace] = useState(() => PLACES.find((p) => p.id === load('sundog.place', 'cashmere')) ?? PLACES[0])
+  const [place] = useState(() => PLACES.find((p) => p.id === load('sundog.place', 'cashmere')) ?? PLACES[0])
   const { now, hours, sunset } = useData(place)
   const uploadUrl = useMutation(api.uploadUrl)
   const postcard = useMutation(api.postcard)
-  const file = useRef<HTMLInputElement>(null)
+  const skies = useRef<HTMLDivElement>(null)
   const [sending, setSending] = useState('')
-  const send = async (e: ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0]
-    e.target.value = ''
-    if (!f) return
+  // A postcard is a pixel snapshot of your own sky, taken from the canvas on screen.
+  const send = async () => {
+    const canvas = skies.current?.children[PLACES.indexOf(place)]?.querySelector('canvas')
+    if (!canvas) return setSending('Your sky is still loading.')
     setSending('Sending…')
     try {
-      const r = await fetch(await uploadUrl({ me }), { method: 'POST', headers: { 'Content-Type': f.type }, body: f })
+      const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'))
+      const url = await uploadUrl({ me })
+      if (!blob || !url) throw new Error('postcard')
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'image/png' }, body: blob })
       if (!r.ok) throw new Error('upload')
-      await postcard({ me, storageId: (await r.json()).storageId })
+      await postcard({ me, storageId: (await r.json()).storageId, note: place.name })
       setSending('Postcard sent.')
     } catch {
       setSending('That didn’t send. Try again.')
@@ -99,13 +102,13 @@ function TogetherView() {
   return (
     <>
       <Hd title="Together" sub="Two skies, one evening" />
-      <div className="m20" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
+      <div ref={skies} className="m20" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
         {PLACES.map((p, k) => {
           const h = hours?.[k]
           const sun = sunPosition(p.lat, p.lon, new Date(now))
           return (
             <div key={p.id}>
-              <button className={`pill ${p === place ? 'on' : ''}`} aria-pressed={p === place} onClick={() => { setPlace(p); save('sundog.place', p.id) }} style={{ marginBottom: 8 }}>{p.name}</button>
+              <div className="t" style={{ textAlign: 'center', marginBottom: 8 }}>{p.name}</div>
               {h && <PixelSky sky={{ sunAlt: sun.alt, sunAz: sun.az, high: h.cloud_cover_high[0], mid: h.cloud_cover_mid[0], low: h.cloud_cover_low[0], rainChance: h.precipitation_probability[0], sundog: false }} />}
             </div>
           )
@@ -116,8 +119,7 @@ function TogetherView() {
       {s?.paired ? (
         <div className="m20" style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
           <button className="pill" style={{ flex: 1, background: '#FFE29A' }} onClick={() => ping({ me })}>Look up (ping them)</button>
-          <button className="pill on" style={{ flex: 1 }} onClick={() => file.current?.click()}>Send postcard</button>
-          <input ref={file} type="file" accept="image/*" hidden onChange={send} />
+          <button className="pill on" style={{ flex: 1 }} onClick={send}>Send postcard</button>
         </div>
       ) : s !== undefined && (
         <div className="c y">
@@ -133,10 +135,10 @@ function TogetherView() {
       )}
       {sending && <p className="s m20" role="status">{sending}</p>}
       {s?.pings[0] && <p className="s m20">{s.pings[0].mine ? 'You' : 'They'} said look up, {when(s.pings[0].at)}.</p>}
-      {s?.postcards.map((c: { id: string; at: number; mine: boolean; url: string }) => (
+      {s?.postcards.map((c: { id: string; at: number; mine: boolean; url: string; place?: string }) => (
         <div key={c.id} className="c">
-          <img src={c.url} alt={`Postcard from ${c.mine ? 'you' : 'them'}`} style={{ width: '100%', borderRadius: 12 }} />
-          <p className="s">From {c.mine ? 'you' : 'them'}, {when(c.at)}</p>
+          <img src={c.url} alt={`Postcard from ${c.mine ? 'you' : 'them'}`} style={{ width: '100%', borderRadius: 12, imageRendering: 'pixelated' }} />
+          <p className="s">{c.place ? `${c.place} sky, from` : 'From'} {c.mine ? 'you' : 'them'}, {when(c.at)}</p>
         </div>
       ))}
       {sunset && at !== undefined && (

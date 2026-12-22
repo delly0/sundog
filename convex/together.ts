@@ -40,7 +40,7 @@ export const state = query({
     const ratings = await ctx.db.query('ratings').withIndex('by_pair_time', (q) => q.eq('pairId', pair._id)).order('desc').take(6)
     const cards = await ctx.db.query('postcards').withIndex('by_pair_time', (q) => q.eq('pairId', pair._id)).order('desc').take(3)
     return {
-      postcards: await Promise.all(cards.map(async (c) => ({ id: c._id, at: c.at, mine: c.from === me, url: await ctx.storage.getUrl(c.storageId) }))),
+      postcards: await Promise.all(cards.map(async (c) => ({ id: c._id, at: c.at, mine: c.from === me, place: c.note, url: await ctx.storage.getUrl(c.storageId) }))),
       code: pair.code,
       paired: pair.members.length === 2,
       pings: pings.map((p) => ({ id: p._id, at: p.at, mine: p.from === me })),
@@ -76,9 +76,9 @@ export const uploadUrl = mutation({
 })
 
 export const postcard = mutation({
-  args: { me: v.string(), storageId: v.id('_storage') },
-  handler: async (ctx, { me, storageId }) => {
+  args: { me: v.string(), storageId: v.id('_storage'), note: v.string() },
+  handler: async (ctx, { me, storageId, note }) => {
     const pair = await mine(ctx, me)
-    if (pair?.members.length === 2) await ctx.db.insert('postcards', { pairId: pair._id, from: me, storageId, at: Date.now() })
+    if (pair?.members.length === 2) await ctx.db.insert('postcards', { pairId: pair._id, from: me, storageId, note, at: Date.now() })
   },
 })
