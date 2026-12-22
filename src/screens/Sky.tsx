@@ -67,6 +67,7 @@ function SkyView({ place, f: forecast, sat, compact }: { place: Place; f: Foreca
     <>
       {compact && <h3 className="m20" style={{ margin: '0 20px 6px' }}>{place.name}</h3>}
       <div className="m20"><PixelSky sky={sky} /></div>
+      <p className="s m20" style={{ marginTop: 6 }}>{seen ? `Live satellite, ${new Date(seen.at).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Brisbane' })}. Seen from above.` : 'Forecast only'}</p>
       <div aria-live="polite">
         <p style={{ margin: '10px 20px 8px', font: '700 17px/1.3 Nunito' }}>
           {sky.sundog ? 'Thin high cloud and a low sun: sundog weather.' : `${skyText(sky)}.`}
@@ -177,10 +178,9 @@ export default function Sky() {
         {[...PLACES.map((p) => [p.id, p.name] as const), ['both', 'Both'] as const].map(([id, name]) => (
           <button key={id} className={`pill ${which === id ? 'on' : ''}`} aria-pressed={which === id} onClick={() => { setWhich(id as typeof which); if (id !== 'both') save('sundog.place', id) }}>{name}</button>
         ))}
-        <span className="chip" style={{ marginLeft: 'auto' }}>Forecast only</span>
       </div>
       {which === 'both' ? PLACES.map((p) => <PlaceSky key={p.id} place={p} compact />) : <PlaceSky key={place.id} place={place} />}
-      <p className="s m20">Weather data by Open-Meteo.com (CC BY 4.0). Cloud types from satellite arrive in a later step.</p>
+      <p className="s m20">Weather data by Open-Meteo.com (CC BY 4.0). Satellite: Himawari, via NOAA.</p>
     </>
   )
 }

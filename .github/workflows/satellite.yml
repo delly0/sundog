@@ -20,7 +20,7 @@ jobs:
       - run: pip install -r worker/requirements.txt
       - name: Run
         env:
-          CONVEX_SITE_URL: https://dashing-wolf-797.eu-west-1.convex.site
+          CONVEX_SITE_URL: https://exuberant-kangaroo-835.convex.site
           WORKER_TOKEN: ${{ secrets.WORKER_TOKEN }}
           DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry }}
         run: python worker/himawari.py $([ "$DRY" = "true" ] && echo --dry)
