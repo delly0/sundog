@@ -1,3 +1,4 @@
+import OfflineNote from './OfflineNote'
 import { useState } from 'react'
 import ErrorBoundary from './ErrorBoundary'
 import FirstRun from './screens/FirstRun'
@@ -38,6 +39,7 @@ export default function App() {
   return (
     <div className="app">
       <main className="screen">
+        <OfflineNote />
         {tab === 'Sky' ? (
           <ErrorBoundary fallback={<Hd title="Sundog" sub="Something went wrong drawing the sky. Try reloading." />}>
             <Sky />

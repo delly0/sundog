@@ -19,4 +19,15 @@ http.route({
   }),
 })
 
+// Optional read-only JSON for Shortcuts or Scriptable. Off until WIDGET_TOKEN is set.
+http.route({
+  path: '/widget',
+  method: 'GET',
+  handler: httpAction(async (ctx, req) => {
+    const token = process.env.WIDGET_TOKEN
+    if (!token || new URL(req.url).searchParams.get('token') !== token) return new Response('no', { status: 401 })
+    return Response.json({ places: await ctx.runQuery(internal.widget.latest, {}), credit: 'Weather data by Open-Meteo.com' })
+  }),
+})
+
 export default http

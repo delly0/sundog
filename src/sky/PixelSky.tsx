@@ -115,7 +115,6 @@ export default function PixelSky({ sky }: { sky: SkyInput }) {
           px(x, y, f > th ? pal.stops[i0 + 1] : pal.stops[i0])
         }
       }
-      rect(0, HORIZON, W, H - HORIZON, pal.ground)
       // stars once the sky is dark
       if (sky.sunAlt < -4) {
         const r = rng(99)
@@ -158,6 +157,8 @@ export default function PixelSky({ sky }: { sky: SkyInput }) {
           }
         }
       }
+      // ground goes over the sun and moon, so they rise from behind it
+      rect(0, HORIZON, W, H - HORIZON, pal.ground)
       // clouds drift slowly
       for (const p of puffs) {
         const span = W + p.w * 2
