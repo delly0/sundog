@@ -1,5 +1,5 @@
 import { v } from 'convex/values'
-import { mutation, query, type QueryCtx } from './_generated/server'
+import { internalMutation, mutation, query, type QueryCtx } from './_generated/server'
 
 // No accounts: each phone keeps a random secret id, and only the pair's two ids can read or write.
 async function mine(ctx: QueryCtx, me: string) {
@@ -38,7 +38,7 @@ export const state = query({
     if (!pair) return null
     const pings = await ctx.db.query('pings').withIndex('by_pair_time', (q) => q.eq('pairId', pair._id)).order('desc').take(5)
     const ratings = await ctx.db.query('ratings').withIndex('by_pair_time', (q) => q.eq('pairId', pair._id)).order('desc').take(6)
-    const cards = await ctx.db.query('postcards').withIndex('by_pair_time', (q) => q.eq('pairId', pair._id)).order('desc').take(3)
+    const cards = await ctx.db.query('postcards').withIndex('by_pair_time', (q) => q.eq('pairId', pair._id)).order('desc').take(30)
     return {
       postcards: await Promise.all(cards.map(async (c) => ({ id: c._id, at: c.at, mine: c.from === me, place: c.note, url: await ctx.storage.getUrl(c.storageId) }))),
       code: pair.code,
@@ -80,5 +80,18 @@ export const postcard = mutation({
   handler: async (ctx, { me, storageId, note }) => {
     const pair = await mine(ctx, me)
     if (pair?.members.length === 2) await ctx.db.insert('postcards', { pairId: pair._id, from: me, storageId, note, at: Date.now() })
+  },
+})
+
+// Postcards last a week, then the row and its picture are deleted.
+export const expire = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const cutoff = Date.now() - 7 * 24 * 3600_000
+    const old = (await ctx.db.query('postcards').collect()).filter((c) => c.at < cutoff)
+    for (const c of old) {
+      await ctx.storage.delete(c.storageId)
+      await ctx.db.delete(c._id)
+    }
   },
 })

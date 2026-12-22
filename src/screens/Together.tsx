@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery } from 'convex/react'
 import { anyApi } from 'convex/server'
-import { Card, Hd, load, save } from '../ui'
+import { Card, Hd, Logo, load, save } from '../ui'
 import { PLACES, type Place } from '../places'
 import PixelSky from '../sky/PixelSky'
 import { sunPosition } from '../sky/sun'
@@ -72,8 +72,19 @@ function TogetherView() {
   const rate = useMutation(api.rate)
   const [code, setCode] = useState('')
   const [bad, setBad] = useState(false)
-  const [place] = useState(() => PLACES.find((p) => p.id === load('sundog.place', 'cashmere')) ?? PLACES[0])
+  const [place, setPlace] = useState(() => PLACES.find((p) => p.id === load('sundog.place', 'cashmere')) ?? PLACES[0])
   const { now, hours, sunset } = useData(place)
+  // Pick the saved place nearest this phone. The coordinates never leave it.
+  const [located, setLocated] = useState(false)
+  useEffect(() => {
+    navigator.geolocation?.getCurrentPosition(({ coords }) => {
+      const far = (p: Place) => Math.hypot(p.lat - coords.latitude, (p.lon - coords.longitude) * 0.89)
+      const near = [...PLACES].sort((a, b) => far(a) - far(b))[0]
+      setPlace(near)
+      setLocated(true)
+      save('sundog.place', near.id)
+    }, () => {}, { maximumAge: 600_000, timeout: 10_000 })
+  }, [])
   const uploadUrl = useMutation(api.uploadUrl)
   const postcard = useMutation(api.postcard)
   const skies = useRef<HTMLDivElement>(null)
@@ -133,14 +144,25 @@ function TogetherView() {
           {bad && <p className="s" role="alert">That code didn’t work. Check it and try again.</p>}
         </div>
       )}
+      {s?.paired && <p className="s m20">Sending from {place.name}{located ? ', by your location' : '. Allow location to set this automatically'}.</p>}
       {sending && <p className="s m20" role="status">{sending}</p>}
       {s?.pings[0] && <p className="s m20">{s.pings[0].mine ? 'You' : 'They'} said look up, {when(s.pings[0].at)}.</p>}
-      {s?.postcards.map((c: { id: string; at: number; mine: boolean; url: string; place?: string }) => (
-        <div key={c.id} className="c">
-          <img src={c.url} alt={`Postcard from ${c.mine ? 'you' : 'them'}`} style={{ width: '100%', borderRadius: 12, imageRendering: 'pixelated' }} />
-          <p className="s">{c.place ? `${c.place} sky, from` : 'From'} {c.mine ? 'you' : 'them'}, {when(c.at)}</p>
+      {!!s?.postcards.length && (
+        <div className="m20" style={{ display: 'flex', gap: 16, overflowX: 'auto', scrollSnapType: 'x mandatory', padding: 6, marginBottom: 6 }}>
+          {s.postcards.map((c: { id: string; at: number; mine: boolean; url: string; place?: string }) => (
+            <figure key={c.id} style={{ flex: '0 0 82%', scrollSnapAlign: 'center', margin: 0, padding: 8, background: '#FFF6E9', boxShadow: '0 -4px #3B2F5B, 0 4px #3B2F5B, -4px 0 #3B2F5B, 4px 0 #3B2F5B' }}>
+              <img src={c.url} alt={`Postcard from ${c.mine ? 'you' : 'them'}`} style={{ display: 'block', width: '100%', imageRendering: 'pixelated', border: '3px solid #F7C7A4' }} />
+              <figcaption style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 8 }}>
+                <div>
+                  <div className="t">Hi from {c.place ?? 'the sky'}!</div>
+                  <p className="s" style={{ margin: 0 }}>♥ {c.mine ? 'you' : 'them'}, {when(c.at)}</p>
+                </div>
+                <span style={{ padding: 4, border: '3px dotted #E8828C', lineHeight: 0 }}><Logo size={28} /></span>
+              </figcaption>
+            </figure>
+          ))}
         </div>
-      ))}
+      )}
       {sunset && at !== undefined && (
         <div className="c">
           <div className="row">

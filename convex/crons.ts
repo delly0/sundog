@@ -7,4 +7,6 @@ crons.interval('forecast pull', { minutes: 15 }, internal.sky.pullForecast)
 crons.interval('radar pull', { minutes: 5 }, internal.radar.refresh)
 // Later build steps: space weather every 30, satellite orbit data a few times a day, daily "tonight" precompute.
 
+crons.interval('expire postcards', { hours: 1 }, internal.together.expire)
+
 export default crons
