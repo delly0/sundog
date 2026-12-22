@@ -17,7 +17,7 @@ export default function PushButton({ me }: { me: string }) {
       if ((await Notification.requestPermission()) !== 'granted') return setNote('Notifications are blocked in your settings.')
       const reg = await navigator.serviceWorker.getRegistration()
       if (!reg) return setNote('Notifications only work on the built or live site.')
-      const sub = (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) })).toJSON()
+      await (await reg.pushManager.getSubscription())?.unsubscribe(); const sub = (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) })).toJSON()
       await subscribe({ member: me, endpoint: sub.endpoint, keys: sub.keys, quiet: q })
       setNote('Notifications are on for this phone.')
     } catch {
