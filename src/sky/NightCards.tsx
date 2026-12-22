@@ -9,8 +9,8 @@ import { sunPosition } from './sun'
 import { starClarity } from './stars'
 
 // Pixel Moon showing the real phase, as seen from the southern hemisphere (waxing is lit on the left).
-export function PixelMoon({ when }: { when: Date }) {
-  const phase = MoonPhase(when)
+export function PixelMoon({ when, at, size = 52 }: { when?: Date; at?: number; size?: number }) {
+  const phase = at ?? MoonPhase(when!)
   const cos = Math.cos((phase * Math.PI) / 180)
   const cells = []
   for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
@@ -21,7 +21,7 @@ export function PixelMoon({ when }: { when: Date }) {
     const lit = phase < 180 ? nx < -cos * w : nx > cos * w
     cells.push(<rect key={`${x},${y}`} x={x} y={y} width="1" height="1" fill={d > 5.9 ? '#3B2F5B' : lit ? '#FFE29A' : '#B9A8DB'} />)
   }
-  return <svg width="52" height="52" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true" style={{ flex: 'none' }}>{cells}</svg>
+  return <svg width={size} height={size} viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true" style={{ flex: 'none' }}>{cells}</svg>
 }
 
 type Pass = { start: Date; end: Date; peak: number; from: string }
