@@ -8,6 +8,7 @@ import { Hd, load, save } from '../ui'
 
 type Day = { day: string; slug: string; clear: boolean; rain: boolean; sundog: boolean; rainbow: boolean; saw?: string[] }
 const year = makeFunctionReference<'query', Record<string, never>, Day[]>('log:year')
+const cloudsToday = makeFunctionReference<'query', { slug: string }, string[]>('log:cloudsToday')
 const saw = makeFunctionReference<'mutation', { day: string; slug: string; kind: 'sundog' | 'rainbow' }>('log:saw')
 const ratings = makeFunctionReference<'query', { me: string }, { at: number; value: number; mine: boolean }[]>('log:ratings')
 
@@ -26,8 +27,11 @@ const Icon = ({ name, size = 18 }: { name: string; size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden="true">{ICONS[name].map(([x, y, w, h, f], i) => <rect key={i} x={x} y={y} width={w} height={h} fill={f} />)}</svg>
 )
 const TILES: Record<string, [label: string, background: string]> = { clear: ['Clear night', P], sundog: ['Sundog', Y], rainbow: ['Rainbow', '#F9D5CF'], rain: ['Rain', '#B9A8DB'], cloud: ['Cloudy or quiet', '#F6E3D0'] }
-// What a day is remembered for, rarest first.
-const kindOf = (d: Day) => (d.saw?.includes('sundog') ? 'sundog' : d.saw?.includes('rainbow') ? 'rainbow' : d.rain ? 'rain' : d.clear ? 'clear' : 'cloud')
+// Everything a day is remembered for, rarest first. The first one colours the tile.
+const kindsOf = (d: Day) => {
+  const all = [d.saw?.includes('sundog') && 'sundog', d.saw?.includes('rainbow') && 'rainbow', d.rain && 'rain', d.clear && 'clear'].filter(Boolean) as string[]
+  return all.length ? all : ['cloud']
+}
 
 function Calendar({ days }: { days: Map<string, Day> }) {
   const now = new Date(Date.now() + 10 * 3_600_000) // Queensland time
@@ -51,18 +55,19 @@ function Calendar({ days }: { days: Map<string, Day> }) {
         {Array.from({ length: (first.getUTCDay() + 6) % 7 }, (_, i) => <div key={`e${i}`} />)}
         {keys.map((k, i) => {
           const d = days.get(k)
-          const kind = d ? kindOf(d) : null
-          const text = `${i + 1} ${month}: ${kind ? TILES[kind][0] : 'no record'}`
+          const kinds = d ? kindsOf(d) : []
+          const kind = kinds[0]
+          const text = `${i + 1} ${month}: ${kinds.length ? kinds.map((x) => TILES[x][0]).join(', ') : 'no record'}`
           return (
             <div key={k} role="img" aria-label={text} title={text} style={{ aspectRatio: '1', borderRadius: 12, background: kind ? TILES[kind][1] : '#FCF3EA', color: kind === 'clear' ? '#FFF6E9' : P, position: 'relative', display: 'grid', placeItems: 'center', paddingTop: 8, boxShadow: k === now.toISOString().slice(0, 10) ? `0 0 0 2px ${P}` : 'none' }}>
               <span style={{ position: 'absolute', top: 2, left: 6, font: '700 11px Nunito', opacity: 0.75 }}>{i + 1}</span>
-              {kind && <Icon name={kind} />}
+              <span style={{ display: 'flex', gap: 1 }}>{kinds.slice(0, 3).map((x) => <Icon key={x} name={x} size={kinds.length > 1 ? (kinds.length > 2 ? 9 : 13) : 18} />)}</span>
             </div>
           )
         })}
       </div>
       <p className="s">{Object.entries(TILES).map(([k, [label, bg]]) => <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginRight: 10 }}><i style={{ display: 'inline-flex', padding: 2, borderRadius: 6, background: bg }}><Icon name={k} size={14} /></i>{label}</span>)}</p>
-      <p className="s">{seen} {seen === 1 ? 'sundog' : 'sundogs'} seen this month.</p>
+      <p className="s">{seen} {seen === 1 ? 'sundog' : 'sundogs'} seen this month. A day can show more than one icon.</p>
     </div>
   )
 }
@@ -78,7 +83,10 @@ const CLOUDS: [string, string, Px[]][] = [
   ['Cumulonimbus', 'tall tower, anvil top', [[17, 12, 71, 4, W], [12, 16, 80, 5, '#E6EEF8'], [42, 21, 21, 12, W], [37, 33, 30, 21, W], [25, 54, 54, 5, '#8A7FB8']]],
 ]
 
-function Clouds() {
+function Clouds({ slug }: { slug: string }) {
+  const today = useQuery(cloudsToday, { slug }) ?? []
+  // The satellite sorts low cloud into cumulo or strato; ids match the card names.
+  const seen = (name: string) => today.includes(name.toLowerCase())
   return (
     <div className="c">
       <div className="t">Six clouds</div>
@@ -86,10 +94,11 @@ function Clouds() {
         {CLOUDS.map(([name, what, px]) => (
           <div key={name}>
             <svg viewBox="0 0 100 66" shapeRendering="crispEdges" aria-hidden="true" style={{ display: 'block', width: '100%', borderRadius: 14, background: '#BDD3EE' }}>{px.map(([x, y, w, h, f], i) => <rect key={i} x={x} y={y} width={w} height={h} fill={f} />)}</svg>
-            <p className="s" style={{ marginTop: 4 }}><b style={{ color: P }}>{name}</b><br />{what}</p>
+            <p className="s" style={{ marginTop: 4 }}><b style={{ color: P }}>{name}{seen(name) && <span aria-label="seen today" style={{ color: '#C2410C' }}> ★</span>}</b><br />{what}</p>
           </div>
         ))}
       </div>
+      <p className="s">{today.length ? '★ seen over you by satellite today.' : 'No satellite sightings yet today.'}</p>
     </div>
   )
 }
@@ -107,7 +116,7 @@ function MoonCycle() {
         {PHASES.map((name, i) => (
           <div key={name} style={{ borderRadius: 14, padding: '8px 2px', background: i === today ? Y : 'transparent', font: '700 11px/1.2 Nunito' }}>
             <PixelMoon at={i * 45} size={40} />
-            <div>{name}{i === today ? ' today' : ''}</div>
+            <div aria-current={i === today ? 'date' : undefined}>{name}</div>
           </div>
         ))}
       </div>
@@ -153,7 +162,7 @@ function LogView() {
           <p className="s">{rated.slice(0, 8).map((r) => `${new Date(r.at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', timeZone: 'Australia/Brisbane' })} ${r.value}★ (${r.mine ? 'you' : 'partner'})`).join(' · ')}</p>
         </div>
       )}
-      <Clouds />
+      <Clouds slug={place.id} />
       <MoonCycle />
     </>
   )

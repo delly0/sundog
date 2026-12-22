@@ -87,3 +87,15 @@ export const issNudge = mutation({
     return true
   },
 })
+
+// Cloud types the satellite has seen over a place since midnight, Queensland time.
+export const cloudsToday = query({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }) => {
+    const place = await ctx.db.query('places').withIndex('by_slug', (q) => q.eq('slug', slug)).unique()
+    if (!place) return []
+    const midnight = Math.floor((Date.now() + 10 * 3_600_000) / 86_400_000) * 86_400_000 - 10 * 3_600_000
+    const rows = await ctx.db.query('satelliteStates').withIndex('by_place_time', (q) => q.eq('placeId', place._id).gte('at', midnight)).collect()
+    return [...new Set(rows.flatMap((r) => r.types.filter((t) => t.share >= 5).map((t) => t.type)))]
+  },
+})
