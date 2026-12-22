@@ -1,4 +1,5 @@
 import { v } from 'convex/values'
+import { internal } from './_generated/api'
 import { internalMutation, mutation, query, type QueryCtx } from './_generated/server'
 
 // No accounts: each phone keeps a random secret id, and only the pair's two ids can read or write.
@@ -50,10 +51,15 @@ export const state = query({
 })
 
 export const ping = mutation({
-  args: { me: v.string() },
-  handler: async (ctx, { me }) => {
+  args: { me: v.string(), place: v.string() },
+  handler: async (ctx, { me, place }) => {
     const pair = await mine(ctx, me)
-    if (pair?.members.length === 2) await ctx.db.insert('pings', { pairId: pair._id, from: me, at: Date.now() })
+    if (pair?.members.length !== 2) return
+    const last = await ctx.db.query('pings').withIndex('by_pair_time', (q) => q.eq('pairId', pair._id)).order('desc').first()
+    if (last?.from === me && Date.now() - last.at < 60_000) return
+    await ctx.db.insert('pings', { pairId: pair._id, from: me, at: Date.now() })
+    const member = pair.members.find((m) => m !== me)!
+    await ctx.scheduler.runAfter(0, internal.push.send, { member, title: 'Look up!', body: `Come see the sky with me. Sent from ${place}.` })
   },
 })
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery } from 'convex/react'
 import { anyApi } from 'convex/server'
+import PushButton from '../PushButton'
 import { Card, Hd, Logo, load, save } from '../ui'
 import { PLACES, type Place } from '../places'
 import PixelSky from '../sky/PixelSky'
@@ -16,7 +17,7 @@ function myId() {
   return id
 }
 
-type Hours = { time: number[]; cloud_cover: number[]; cloud_cover_low: number[]; cloud_cover_mid: number[]; cloud_cover_high: number[]; precipitation_probability: number[]; wind_speed_300hPa: number[]; wind_direction_300hPa: number[] }
+type Hours = { time: number[]; cloud_cover: number[]; cloud_cover_low: number[]; cloud_cover_mid: number[]; cloud_cover_high: number[]; precipitation_probability: number[] }
 const hourOf = (t: number) => new Date(t * 1000).toLocaleTimeString('en-AU', { hour: 'numeric', timeZone: 'Australia/Brisbane' })
 
 function useData(place: Place) {
@@ -30,7 +31,7 @@ function useData(place: Place) {
   const tick = Math.floor(now / 900_000) // refresh every 15 minutes
   useEffect(() => {
     Promise.all(PLACES.map(async (p) => {
-      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation_probability,wind_speed_300hPa,wind_direction_300hPa&forecast_hours=12&timeformat=unixtime`)
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation_probability&forecast_hours=12&timeformat=unixtime`)
       if (!r.ok) throw new Error('forecast')
       return (await r.json()).hourly as Hours
     })).then(setHours).catch(() => {})
@@ -40,21 +41,6 @@ function useData(place: Place) {
     fetchSunsetQuality(place.lat, place.lon, new Date(Date.now() - 3600_000), new AbortController().signal).then(setSunset).catch(() => {})
   }, [place, tick])
   return { now, hours, sunset }
-}
-
-// Carry high cloud from one place to the other on the wind about 9 km up.
-function heading(hours: Hours[]) {
-  const [g, c] = PLACES
-  const north = (g.lat - c.lat) * 111
-  const east = (g.lon - c.lon) * 99
-  const km = Math.hypot(north, east)
-  const toCashmere = (Math.atan2(-east, -north) * 180) / Math.PI
-  for (const [from, to, bearing, h] of [[g, c, toCashmere, hours[0]], [c, g, toCashmere + 180, hours[1]]] as const) {
-    const speed = h.wind_speed_300hPa[0] * Math.cos(((h.wind_direction_300hPa[0] + 180 - bearing) * Math.PI) / 180)
-    const n = Math.max(1, Math.round(km / speed))
-    if (h.cloud_cover_high[0] >= 30 && speed > 0 && n <= 6) return `${from.name}’s high cloud may reach ${to.name} in about ${n} ${n === 1 ? 'hour' : 'hours'}. A rough guess.`
-  }
-  return 'No high cloud looks to be drifting between you right now.'
 }
 
 function clearTonight(hours: Hours[], from: number) {
@@ -125,11 +111,10 @@ function TogetherView() {
           )
         })}
       </div>
-      <Card title="Cloud heading your way" sub={hours ? heading(hours) : 'Loading the forecast…'} />
       <Card title="Both clear tonight?" sub={hours ? clearTonight(hours, Math.max(now, at ?? now) / 1000) : 'Loading the forecast…'} />
       {s?.paired ? (
         <div className="m20" style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
-          <button className="pill" style={{ flex: 1, background: '#FFE29A' }} onClick={() => ping({ me })}>Look up (ping them)</button>
+          <button className="pill" style={{ flex: 1, background: '#FFE29A' }} onClick={() => ping({ me, place: place.name })}>Look up (ping them)</button>
           <button className="pill on" style={{ flex: 1 }} onClick={send}>Send postcard</button>
         </div>
       ) : s !== undefined && (
@@ -144,6 +129,7 @@ function TogetherView() {
           {bad && <p className="s" role="alert">That code didn’t work. Check it and try again.</p>}
         </div>
       )}
+      {s?.paired && <PushButton me={me} />}
       {s?.paired && <p className="s m20">Sending from {place.name}{located ? ', by your location' : '. Allow location to set this automatically'}.</p>}
       {sending && <p className="s m20" role="status">{sending}</p>}
       {s?.pings[0] && <p className="s m20">{s.pings[0].mine ? 'You' : 'They'} said look up, {when(s.pings[0].at)}.</p>}
