@@ -19,7 +19,7 @@ const latestBySlug = makeFunctionReference<'query', { slug: string }, Row | null
 // What the satellite saw over the place, from the worker (cloud types are seen from above).
 export type Sat = { at: number; cloudShare: number; types: { type: string; share: number }[]; layers: { high: number; mid: number; low: number } }
 const latestSatellite = makeFunctionReference<'query', { slug: string }, Sat | null>('sky:latestSatelliteBySlug')
-const FRESH_MS = 45 * 60_000
+const FRESH_MS = 120 * 60_000
 
 const LABEL: Record<string, [string, string]> = {
   cirro: ['Cirro', 'high'], alto: ['Alto', 'mid'], cumulo: ['Cumulo', 'low'], strato: ['Strato', 'low'], nimbo: ['Nimbo', 'rain'], cumulonimbus: ['Cumulonimbus', 'tower'],
